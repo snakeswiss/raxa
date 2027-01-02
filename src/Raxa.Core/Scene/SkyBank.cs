@@ -43,7 +43,7 @@ public static partial class SkyBank
     /// <summary>The same with a light file of its own: what the lamps of its stage give.</summary>
     static MeshObj Lit(MeshObj m, MapDoc d, Stage st)
     {
-        var q = (MeshObj)m.Copy(); var own = m.Lamp == 0 ? null : st.All().FirstOrDefault(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == m.Lamp).data; if (own != null || !m.Mesh.Mode.Take(m.Mesh.Count).All(x => (x & Draw.Unlit) != 0)) q.Glow = own ?? new LightSet { SunDir = d.Sun.SunDir, Sun = d.Sun.Sun, Ambient = d.Sun.Ambient }.Write(); return q;
+        var q = (MeshObj)m.Copy(); string tail = m.Model!.EndsWith("_n") ? "_sky_n.lt2" : "_sky_d.lt2"; var own = m.Lamp == 0 ? m.Role == Role.Sky ? st.All().FirstOrDefault(f => f.name.EndsWith(tail)).data : null : st.All().FirstOrDefault(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == m.Lamp).data; if (own != null || !m.Mesh.Mode.Take(m.Mesh.Count).All(x => (x & Draw.Unlit) != 0)) q.Glow = own ?? new LightSet { SunDir = d.Sun.SunDir, Sun = d.Sun.Sun, Ambient = d.Sun.Ambient }.Write(); return q;
     }
     /// <summary>Whether the name says that it belongs to the night or to the day.</summary>
     static bool? Dark(MeshObj m) => m.Model is not { } n ? null : n.EndsWith("_n") || n.Contains("_b_moon") || n.Contains("_b_star") ? true : n.EndsWith("_d") || n.Contains("_b_sun") ? false : null;
