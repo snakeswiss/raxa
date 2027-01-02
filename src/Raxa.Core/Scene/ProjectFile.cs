@@ -38,7 +38,7 @@ public static class ProjectFile
         public override void Write(Utf8JsonWriter w, Soup v, JsonSerializerOptions o) { if (!_at.TryGetValue(v, out int i)) { _at[v] = i = All.Count; All.Add(v); } w.WriteNumberValue(i); }
     }
 
-    static readonly HashSet<Type> Records = [typeof(Look), typeof(Fx), typeof(Weather), typeof(Breath), typeof(Haze), typeof(Drift), typeof(MapPlan), typeof(MapPlan.Storey), typeof(ColStop), typeof(MissionInfo), typeof(Kit), typeof(Gear), typeof(MusicPiece), typeof(Arena), typeof(Star)];
+    static readonly HashSet<Type> Records = [typeof(Look), typeof(Fx), typeof(Weather), typeof(Breath), typeof(Haze), typeof(Tint), typeof(Mist), typeof(Drift), typeof(MapPlan), typeof(MapPlan.Storey), typeof(ColStop), typeof(MissionInfo), typeof(Kit), typeof(Gear), typeof(MusicPiece), typeof(Arena), typeof(Star)];
     static JsonSerializerOptions Options(SoupJson s) => new()
     {
         IncludeFields = true, NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Converters = { new V3Json(), new Vec3Json(), new QuatJson(), s },

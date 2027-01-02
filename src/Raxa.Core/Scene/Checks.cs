@@ -24,6 +24,13 @@ public static class Checks
         var r = new Report(); void Add(Grade g, string t, int item = 0, V3? at = null) => r.Findings.Add(new(g, t, item, at));
         var level = d.All<MeshObj>().Where(m => m.Role == Role.Level && m.Mesh.Count > 0).ToList(); var cols = d.All<ColObj>().Where(c => c.From >= 0).ToList(); int nf = cols.Sum(c => c.Faces.Count);
         if (level.Count == 0) Add(Grade.Error, Tr.T("The map has no level model yet.")); if (nf == 0) Add(Grade.Error, Tr.T("The map has no collision: players would fall. Make it in the Collision step.")); if (d.Base == null) Add(Grade.Warning, Tr.T("There is no base stage: the files can be made, but the game needs the script, the sounds and the program module of a stage."));
+        if (d.Base is { Module: { } module } bs)
+        {
+            if (!Effects.CanMove(bs) && (d.Fx.Weather != null || d.Fx.Breath != null)) Add(Grade.Warning, Tr.T("This base stage cannot move things with the soldier: snow, rain and breath do not show here. Choose another base stage for them."));
+            if (d.Fx.Mist != null && !Effects.CanMist(bs)) Add(Grade.Warning, Tr.T("This base stage has nothing that could show the mist. Choose another one."));
+            if (!Bases.Places(Memory.GameOf(bs), module) && d.All<MeshObj>().FirstOrDefault(m => m.Role is Role.Prop or Role.Sky && m.Record < 0) is { } lost) Add(Grade.Warning, Tr.T("The program of this base stage cannot place objects or a sky: {0} does not show. Choose another base stage.", lost.Name), lost.Id);
+        }
+        if (d.Mission is { Kind: Mission.Rescue } rescue && rescue.Gears.Exists(g => g.Kind == ThingKind.Prisoner) && !d.All<ThingObj>().Any(t => t.Kind == ThingKind.Prisoner)) Add(Grade.Warning, Tr.T("Nobody can be freed: the mission is a rescue, but the prisoner has no place on the map. Place him in the Mission step."));
         // pictures
         var used = new Dictionary<uint, int>(); foreach (var m in level) for (int t = 0; t < m.Mesh.Count; t++) used.TryAdd(m.Mesh.Tex[t], m.Id); foreach (var (c, id) in used) { if (!d.Textures.TryGetValue(c, out var e)) Add(Grade.Warning, Tr.T("Picture {0} is missing: these faces stay plain in the game.", c.ToString("x6")), id); else if (Math.Max(e.Pic.W, e.Pic.H) > 256) Add(Grade.Info, Tr.T("Picture {0} is {1} x {2}: 128 is enough on a PSP and saves memory.", e.Name, e.Pic.W, e.Pic.H), id); }
         stop.ThrowIfCancellationRequested();

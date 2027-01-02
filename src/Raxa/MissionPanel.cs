@@ -16,7 +16,7 @@ sealed partial class App
     public static bool Solo;
     int _soldiers = 6;
 
-    public static string ThingTitle(ThingKind k) => k switch { ThingKind.Start => L("Player start"), ThingKind.Truck => L("Delivery truck"), ThingKind.Door => L("Door"), ThingKind.Crate => L("Breakable thing"), ThingKind.Pickup => L("Item"), ThingKind.Actor => L("Model"), ThingKind.Solid => L("Solid part"), ThingKind.Marker => L("Marker"), ThingKind.Goal => L("Goal"), ThingKind.Mine => L("Mine"), ThingKind.Claymore => L("Claymore"), ThingKind.Camera => L("Camera"), ThingKind.GunCamera => L("Gun camera"), ThingKind.Dog => L("Dog"), ThingKind.Boss => L("Boss"), ThingKind.Barrel => L("Explosive barrel"), ThingKind.Loot => L("Item with choices"), ThingKind.Kerotan => L("Kerotan"), _ => L("Thing") };
+    public static string ThingTitle(ThingKind k) => k switch { ThingKind.Start => L("Player start"), ThingKind.Truck => L("Delivery truck"), ThingKind.Door => L("Door"), ThingKind.Crate => L("Breakable thing"), ThingKind.Pickup => L("Item"), ThingKind.Actor => L("Model"), ThingKind.Solid => L("Solid part"), ThingKind.Marker => L("Marker"), ThingKind.Goal => L("Goal"), ThingKind.Mine => L("Mine"), ThingKind.Claymore => L("Claymore"), ThingKind.Camera => L("Camera"), ThingKind.GunCamera => L("Gun camera"), ThingKind.Dog => L("Dog"), ThingKind.Boss => L("Boss"), ThingKind.Barrel => L("Explosive barrel"), ThingKind.Loot => L("Item with choices"), ThingKind.Kerotan => L("Kerotan"), ThingKind.Prisoner => L("Prisoner"), _ => L("Thing") };
     static string KindTitle(int k) => k switch { 0 => L("Reach the goal"), 1 => L("Rescue the prisoner"), 3 => L("All soldiers out"), 4 => L("Alert from the start"), 5 => L("Hold out until the time is up"), 6 => L("Reach the goal in time"), 7 => L("No soldiers: gun cameras, claymores and a clock"), 8 => L("Not be seen"), 9 => L("All soldiers in stealth"), 10 => L("Boss: the men with the masks"), _ => L("As the game's own list says") };
     Gear? _gear;
 
@@ -32,6 +32,7 @@ sealed partial class App
         var d = Doc!; var m = d.Mission!; if (m.Kinds.Count > 0 || m.StockSeconds > 0)
         {
             W.Head(L("Rules of the mission")); if (m.Kinds.Count > 0) { var all = m.Kinds.Prepend(-1).ToList(); int i = Math.Max(0, all.IndexOf(m.Kind)); if (W.Combo(L("Kind of mission"), ref i, all.ConvertAll(KindTitle))) SetKind(all[i]); }
+            if (m.Kind == Mission.Rescue && m.Gears.Exists(g => g.Kind == ThingKind.Prisoner)) Captive();
             if (m.StockSeconds > 0 && m.Kind is -1 or 5 or 6 or 7) { int s = m.Seconds > 0 ? m.Seconds : m.StockSeconds; if (W.Int(L("Time in seconds"), ref s, 10, 3599)) Edit(L("Time in seconds"), () => { d.Mission = d.Mission! with { Seconds = s }; d.Dirty |= Part.Script; }, "seconds"); W.Hint(L("The clock runs when the kind of mission has one: in time, hold out, no soldiers.")); }
         }
         W.Head(L("Soldiers")); W.Label(L("{0} of {1}", d.All<GuardObj>().Count(), MaxSoldiers), d.All<GuardObj>().Count() > MaxSoldiers ? Theme.Bad : null);
@@ -42,7 +43,7 @@ sealed partial class App
             if (W.Btn(L("Choose somebody and place him"), true, -1, L("The row below the view has everybody and everything for a mission."), true)) { _lowTab = 3; _low3 = true; }
             W.Int(L("How many"), ref _soldiers, 1, MaxSoldiers); if (W.Btn(L("Suggest start, soldiers and routes"), false, -1, L("Spreads everything over the ground that can be walked on"))) SuggestMission();
         }
-        if (m.Gears.Count > 0) { W.Head(L("Cameras, mines, dogs, barrels")); foreach (var g in m.Gears) { int n = d.All<ThingObj>().Count(t => t.Kind == g.Kind), most = Mission.Most(g.Kind); if (W.Btn($"{ThingTitle(g.Kind)}  {n} / {most}##g{g.Kind}", false, -1, g.Kind is ThingKind.Camera or ThingKind.GunCamera ? L("Click on a wall, about 2.5 m up") : L("Click where it goes"), n < most, _tool == Tool.Gear && _gear == g)) { _gear = g; UseTool(Tool.Gear); } } }
+        if (m.Gears.Count > 0) { W.Head(L("Cameras, mines, dogs, barrels")); foreach (var g in m.Gears.Where(g => g.Kind != ThingKind.Prisoner)) { int n = d.All<ThingObj>().Count(t => t.Kind == g.Kind), most = Mission.Most(g.Kind); if (W.Btn($"{ThingTitle(g.Kind)}  {n} / {most}##g{g.Kind}", false, -1, g.Kind is ThingKind.Camera or ThingKind.GunCamera ? L("Click on a wall, about 2.5 m up") : L("Click where it goes"), n < most, _tool == Tool.Gear && _gear == g)) { _gear = g; UseTool(Tool.Gear); } } }
         if (m.Kits.Count == 0) W.Hint(L("This stage brings no soldiers. Choose a base stage with soldiers to use them."));
         if (m.Cases.Count > 0)
         {
@@ -66,16 +67,25 @@ sealed partial class App
         var d = Doc!.Freeze(); int n = _soldiers; Run(L("Looking for good places"), t => { d.Begin("x"); SoloMake.Layout(d, n, [], t); return d; }, r => { Edit(L("Suggest a layout"), () => { Doc!.Items = [.. Doc.Items.Where(i => i is not (GuardObj or RouteObj or ThingObj or PlaceObj)), .. r.Items.Where(i => i is GuardObj or RouteObj or ThingObj or PlaceObj)]; Doc.Dirty |= Part.Places | Part.Script; Doc.Renumber(); }); Sel.Clear(); Say(L("{0} soldiers with routes.", n), Grade.Good); }, true);
     }
 
+    /// <summary>Who the prisoner of a rescue mission is, and where.</summary>
+    void Captive()
+    {
+        var d = Doc!; var m = d.Mission!; var who = d.All<ThingObj>().FirstOrDefault(t => t.Kind == ThingKind.Prisoner); var l = Inmate.All.ToList(); int i = l.FindIndex(x => x.Id == m.Captive) + 1;
+        if (W.Combo(L("The prisoner is"), ref i, [L("drawn by the game"), .. l.Select(x => L(x.Name))])) { int id = i == 0 ? -1 : l[i - 1].Id; Edit(L("Prisoner"), () => { d.Mission = d.Mission! with { Captive = id }; d.Dirty |= Part.Script; }); }
+        if (who != null) { if (!Sel.Has(who.Id) && W.Btn(L("Show the prisoner"), false, -1, L("Shows it: move it with the arrows."))) { Sel.Set(who.Id); FrameSel(); UseTool(Tool.Move); } }
+        else { W.Hint(L("He stands on no place of this map yet.")); if (W.Btn(L("Place the prisoner"), true, -1, L("Click where he waits"), true, _tool == Tool.Gear && _gear?.Kind == ThingKind.Prisoner)) { _gear = m.Gears.Find(g => g.Kind == ThingKind.Prisoner); Go(Step.Spawns); UseTool(Tool.Gear); } }
+    }
+
     public void SetArm(int n) => _arm = n;
     public void SetKind(int k)
     {
-        var d = Doc!; void Go() => Edit(L("Kind of mission"), () => { d.Mission = d.Mission! with { Kind = k }; d.Dirty |= Part.Script; if (!d.Mission.Own) Mission.Again(d); });
+        var d = Doc!; void Go() => Edit(L("Kind of mission"), () => { d.Mission = d.Mission! with { Kind = k }; d.Dirty |= Part.Script; if (k != Mission.Rescue) foreach (var t in d.All<ThingObj>().Where(t => t.Kind == ThingKind.Prisoner).ToList()) Mission.DropGear(d, t); if (!d.Mission.Own) Mission.Again(d); });
         if (!d.Mission!.Own && d.All<ThingObj>().Any(t => (t.Pos - t.From).Length > 1)) Ask(L("Soldiers and things are read from the script again. Your changes to them are lost."), L("Read again"), Go); else Go();
     }
 
     void PutGear(V3 p, V3 n)
     {
-        var d = Doc!; if (_gear is not { } g || !Mission.IsLoot(g.Kind) && !MakeOwn()) return; if (d.All<ThingObj>().Count(t => t.Kind == g.Kind) >= Mission.Most(g.Kind)) { Say(L("The game's own stages have no more of these."), Grade.Warning); return; }
+        var d = Doc!; if (_gear is not { } g || !Mission.IsLoot(g.Kind) && g.Kind != ThingKind.Prisoner && !MakeOwn()) return; if (d.All<ThingObj>().Count(t => t.Kind == g.Kind) >= Mission.Most(g.Kind)) { Say(L("The game's own stages have no more of these."), Grade.Warning); return; }
         if (Mission.IsLoot(g.Kind)) { int got = 0; Edit(ThingTitle(g.Kind), () => got = Mission.AddLoot(d, g.Kind, new(Math.Round(p.X), Math.Round(p.Y), Math.Round(p.Z)), [3]).Id); Sel.Set(got); return; }
         bool wall = g.Kind is ThingKind.Camera or ThingKind.GunCamera; if (wall && Math.Abs(n.Y) > .5) { Say(L("Cameras hang on walls: click on a wall."), Grade.Warning); return; } int id = 0; var at = new V3(Math.Round(p.X), Math.Round(p.Y), Math.Round(p.Z)); var look = wall ? (n.Unit + new V3(0, -.4, 0)).Unit : Item.Way(Item.Wrap(Cam.Yaw + 180)); Edit(ThingTitle(g.Kind), () => id = Mission.AddGear(d, g, at + new V3(0, g.OnRoute ? 0 : 50, 0), look).Id); Sel.Set(id);
     }
@@ -126,8 +136,9 @@ sealed partial class App
     {
         W.Info(L("Kind"), ThingTitle(t.Kind)); if (t.Seat != 0)
         {
-            W.Hint(t.Kind switch { ThingKind.Goal => L("The mission ends or goes on when the player gets here. The Infinity stages use up to six goals: the way of the mission decides which of them show."), ThingKind.GunCamera => L("It shoots at whoever it sees. It turns from side to side round the way it looks."), ThingKind.Camera => L("It calls the soldiers when it sees the player."), ThingKind.Dog => L("It walks its route, hears and smells further than a soldier."), ThingKind.Barrel => L("It blows up when it is shot or when something explodes beside it, and sets the place on fire. Players can walk through it."), _ => L("It goes off when somebody comes near. It can be taken up lying down.") }); if (Mission.IsGear(t.Kind) && Doc!.Mission is { Own: false }) W.Hint(L("Placed by the script: it can be moved. Make the list your own to add or take away.")); if (t.OnRoute && t.Kind != ThingKind.Dog && Doc!.All<RouteObj>().FirstOrDefault(r => r.R.Name == t.Seat) is { R.Stops.Count: > 0 } ro) { var v = (ro.R.Stops[0].Look - ro.R.Stops[0].Pos).Unit; double tilt = Math.Asin(Math.Clamp(-v.Y, -1, 1)) * 180 / Math.PI; int rid = ro.Id; if (W.Num(L("Looks down by"), ref tilt, -30, 80, .5f, "%.0f °")) Edit(L("Looks down by"), () => { var q = Doc!.Own<RouteObj>(rid)!; var s = q.R.Stops[0]; var f = Item.Way(Math.Atan2(v.X, v.Z) * 180 / Math.PI); double c = Math.Cos(tilt * Math.PI / 180); q.R.Stops[0] = s with { Look = s.Pos + new V3(f.X * c, -Math.Sin(tilt * Math.PI / 180), f.Z * c) * 10000 }; }, "tilt" + rid); } return;
+            W.Hint(t.Kind switch { ThingKind.Goal => L("The mission ends or goes on when the player gets here. The Infinity stages use up to six goals: the way of the mission decides which of them show."), ThingKind.GunCamera => L("It shoots at whoever it sees. It turns from side to side round the way it looks."), ThingKind.Camera => L("It calls the soldiers when it sees the player."), ThingKind.Dog => L("It walks its route, hears and smells further than a soldier."), ThingKind.Prisoner => L("He waits here until a player frees him. Then he joins the team."), ThingKind.Barrel => L("It blows up when it is shot or when something explodes beside it, and sets the place on fire. Players can walk through it."), _ => L("It goes off when somebody comes near. It can be taken up lying down.") }); if (Mission.IsGear(t.Kind) && Doc!.Mission is { Own: false }) W.Hint(L("Placed by the script: it can be moved. Make the list your own to add or take away.")); if (t.OnRoute && t.Kind is not (ThingKind.Dog or ThingKind.Prisoner) && Doc!.All<RouteObj>().FirstOrDefault(r => r.R.Name == t.Seat) is { R.Stops.Count: > 0 } ro) { var v = (ro.R.Stops[0].Look - ro.R.Stops[0].Pos).Unit; double tilt = Math.Asin(Math.Clamp(-v.Y, -1, 1)) * 180 / Math.PI; int rid = ro.Id; if (W.Num(L("Looks down by"), ref tilt, -30, 80, .5f, "%.0f °")) Edit(L("Looks down by"), () => { var q = Doc!.Own<RouteObj>(rid)!; var s = q.R.Stops[0]; var f = Item.Way(Math.Atan2(v.X, v.Z) * 180 / Math.PI); double c = Math.Cos(tilt * Math.PI / 180); q.R.Stops[0] = s with { Look = s.Pos + new V3(f.X * c, -Math.Sin(tilt * Math.PI / 180), f.Z * c) * 10000 }; }, "tilt" + rid); } return;
         }
+        if (t.Kind == ThingKind.Prisoner) { Captive(); if (W.Btn(L("Take him away"), false, -1)) { Edit(L("Take him away"), () => Mission.DropGear(Doc!, t)); Sel.Clear(); } return; }
         if (t.Kind == ThingKind.Boss) { BossPanel(t); return; }
         if (Mission.IsLoot(t.Kind)) { LootPanel(t); return; }
         if (t.Info.Length > 0) W.Info(t.Kind == ThingKind.Pickup ? L("Item number and count") : L("Model"), t.Info); W.Hint(t.Free ? L("Its place stands as numbers in the script: move it like anything else.") : L("The script takes its place from a named place or from another file, so it cannot be moved here."));

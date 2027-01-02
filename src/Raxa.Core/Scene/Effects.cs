@@ -31,7 +31,7 @@ public sealed record Haze
 public sealed record Drift { public double U { get; init; } public double V { get; init; } }
 
 /// <summary>Effects that need nothing but the files of a stage: models, pictures and commands of the script.</summary>
-public static class Effects
+public static partial class Effects
 {
     const uint Chara = 0x6592A7, Scroll = 0x79CD8F, CloudHandle = 0x558132, LevelSet = 0x6E568B, Send = 0x3822C7, If = 0x000D86, Trap = 0x3BD490, Actor = 0x7A8EC1;
     static readonly string[] FallNames = ["snow_a", "snow_b"], Puffs = ["breath0", "breath1", "breath2", "breath3", "breath4"];
@@ -105,7 +105,7 @@ public static class Effects
     /// <summary>Narrow sheets with flakes stand around the player's own soldier, two round ones farther out. The script moves them with him and lets them sink; after a whole round they start again, which nobody sees.</summary>
     public static void SetWeather(Stage st, MapDoc d, Weather? w, List<(string name, Gcx g)> scripts)
     {
-        foreach (var n in FallNames) foreach (var e in new[] { ".mdp", ".mdpb", ".txp" }) st.Drop(n + e); var own = FallNames.Select(H).Append(FallZone).Append(RoofZone).ToHashSet(); static bool Mine(Tok t) => t.Kind == 0x30 && (t.Raw.AsSpan().StartsWith(VarS) || t.Raw.AsSpan().StartsWith(VarR));
+        bool old = HasWeather(st); foreach (var n in FallNames) foreach (var e in new[] { ".mdp", ".mdpb", ".txp" }) st.Drop(n + e); var own = FallNames.Select(H).Append(FallZone).Append(RoofZone).ToHashSet(); bool Mine(Tok t) => Uses(t, 12, old) || Uses(t, 16, old);
         foreach (var (_, g) in scripts) { DropScroll(g, [.. FallNames.Select(H)]); g.DropLastProc(t => t.Kind == 0x80 && t.Args.Count > 0 && Mine(t.Args[0])); foreach (var l in g.Blocks().ToList()) l.RemoveAll(t => Mine(t) || t.Kind == 0x60 && t.Args.Any(a => a.Kind == 6 && own.Contains(a.Hash))); } if (w == null) return;
         bool rain = w.Kind == Fall.Rain; var rgb = rain ? w.Night ? new Vector3(120, 130, 140) : new(190, 200, 210) : w.Night ? new Vector3(150, 158, 160) : new(235, 240, 245); string name = FallNames[0];
         // the zone calls 60 times a second
@@ -164,7 +164,9 @@ public static class Effects
     }
 
     // ---------------------------------------------------------------- breath
-    const uint Var = 0x19100700; static readonly byte[] VarT = Big(Var), VarH = Big(Var + 4), VarF = Big(Var + 8); static byte[] Big(uint v) => [(byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v];
+    // the area of a stage has 0x1C00 bytes, its own scripts use the first 0x900; up to 7.5 the effects used 0x700
+    const uint Var = 0x19101000, OldVar = 0x19100700; static bool Uses(Tok t, int at, bool old = false) => t.Kind == 0x30 && (t.Raw.AsSpan().StartsWith(Big(Var + (uint)at)) || old && t.Raw.AsSpan().StartsWith(Big(OldVar + (uint)at)));
+    static readonly byte[] VarT = Big(Var), VarH = Big(Var + 4), VarF = Big(Var + 8); static byte[] Big(uint v) => [(byte)(v >> 24), (byte)(v >> 16), (byte)(v >> 8), (byte)v];
     static readonly double[] Strength = [.15, .32, .52, .75, 1];
     static readonly (int tick, int? show)[] Levels = [(2, 1), (4, 3), (7, 4), (14, 3), (21, 2), (28, 1), (36, 0), (44, null)];
     static readonly Dictionary<string, byte> Op = new() { ["+"] = 0xA4, ["*"] = 0xA6, ["/"] = 0xA7, ["%"] = 0xA8, ["=="] = 0xAB, ["<"] = 0xAD, ["&&"] = 0xB5, ["="] = 0xB6 };
@@ -172,7 +174,7 @@ public static class Effects
     /// <summary>Expression in the order of a pocket calculator: numbers, $4 = value 4 of the call, T H F = variables, signs, blocks.</summary>
     static Tok X(params object[] parts)
     {
-        var b = new Buf(); foreach (var p in parts) b.Add(p switch { Tok t => Gcx.Encode(t), int i => Tok.Int(i).Raw, "T" => VarT, "H" => VarH, "F" => VarF, "S" => VarS, "R" => VarR, string s when s[0] == '$' => [(byte)(0x40 | int.Parse(s[1..]))], string s => [Op[s]], _ => throw new ArgumentException("expression") });
+        var b = new Buf(); foreach (var p in parts) b.Add(p switch { Tok t => Gcx.Encode(t), int i => Tok.Int(i).Raw, "T" => VarT, "H" => VarH, "F" => VarF, "S" => VarS, "R" => VarR, "D" => VarD, "P" => VarP, "Q" => VarQ, "A" => VarA, "B" => VarB, string s when s[0] == '$' => [(byte)(0x40 | int.Parse(s[1..]))], string s => [Op[s]], _ => throw new ArgumentException("expression") });
         return new Tok { Kind = 0x30, Raw = b.U8(0xA0).ToArray() };
     }
     static Tok State(int bit) => Block([Cmd(Gcx.Command, [Tok.Str(0xA0B247), Tok.Int(bit)])]);
@@ -206,12 +208,11 @@ public static class Effects
 
     public static readonly uint BreathZone = Hash.Str24("breath"), FallZone = Hash.Str24("openair"), RoofZone = Hash.Str24("undercover");
     public static bool HasBreath(Stage s) => s.Has("breath0.mdp");
-    static bool IsBreath(Tok t) => t.Kind == 0x30 && t.Raw.AsSpan().StartsWith(VarT);
 
     public static void SetBreath(Stage st, Breath? b, List<(string name, Gcx g)> scripts)
     {
-        foreach (var n in Puffs) foreach (var e in new[] { ".mdp", ".mdpb" }) st.Drop(n + e); st.Drop("breath_t.txp"); var own = Puffs.Select(H).Append(BreathZone).ToHashSet();
-        foreach (var (_, g) in scripts) { g.DropLastProc(t => t.Kind == 0x80 && t.Args.Count > 0 && IsBreath(t.Args[0])); foreach (var l in g.Blocks().ToList()) l.RemoveAll(t => IsBreath(t) || t.Kind == 0x60 && t.Args.Any(a => a.Kind == 6 && own.Contains(a.Hash))); if (b != null) AfterLevel(g, BreathSetup(g.AddProc(BreathStep(b.Period)))); }
+        bool old = HasBreath(st); foreach (var n in Puffs) foreach (var e in new[] { ".mdp", ".mdpb" }) st.Drop(n + e); st.Drop("breath_t.txp"); var own = Puffs.Select(H).Append(BreathZone).ToHashSet();
+        foreach (var (_, g) in scripts) { g.DropLastProc(t => t.Kind == 0x80 && t.Args.Count > 0 && Uses(t.Args[0], 0, old)); foreach (var l in g.Blocks().ToList()) l.RemoveAll(t => Uses(t, 0, old) || t.Kind == 0x60 && t.Args.Any(a => a.Kind == 6 && own.Contains(a.Hash))); if (b != null) AfterLevel(g, BreathSetup(g.AddProc(BreathStep(b.Period)))); }
         if (b == null) return; uint tex = H("breath_t"); for (int i = 0; i < 5; i++) { var (m, mb) = Puff(H(Puffs[i]), Math.Max(1, (int)Math.Round(b.Opacity * Strength[i])), tex); st.Put(Puffs[i] + ".mdp", m); st.Put(Puffs[i] + ".mdpb", mb); } st.Put("breath_t.txp", Txp.Write([new Txp.Item(tex, PuffPicture(), 4)]));
     }
 

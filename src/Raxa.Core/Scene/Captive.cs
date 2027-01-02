@@ -1,0 +1,51 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Raxa.Core.Formats;
+
+namespace Raxa.Core.Scene;
+
+/// <summary>A prisoner of the game: his number in the scripts and his name as the game shows it, or what he looks like.</summary>
+public sealed record Inmate(int Id, string Name)
+{
+    public static readonly IReadOnlyList<Inmate> All =
+    [
+        new(0, "Naked Snake"), new(1, "EVA"), new(2, "Para-Medic"), new(3, "Ocelot"), new(4, "Zero"), new(5, "Raikov"), new(6, "Gene"), new(7, "Null"), new(8, "Python"), new(9, "Ursula"), new(10, "Elisa"), new(11, "Teliko"), new(12, "Venus"), new(13, "Cunningham"), new(14, "Sigint"), new(15, "Sokolov"), new(16, "Roy Campbell"), new(17, "Jonathan"), new(19, "Gako"), new(59, "Raiden"), new(60, "Johnny"), new(61, "Old Snake"),
+    ];
+}
+
+/// <summary>The prisoner of a rescue mission: who he is and where he waits.</summary>
+public static partial class Mission
+{
+    public const uint CaptiveClass = 0x7A02E1, CaptiveWord = 0x2A2DD9; const uint InmateCmd = 0x7D7ACD; public const int Rescue = 1;
+    static readonly uint EachCmd = Hash.Str24("foreach");
+
+    static bool HasDeep(List<Tok> l, Func<Tok, bool> what) { foreach (var t in l) { if (what(t)) return true; if (t.Args.Count > 0 && HasDeep(t.Args, what)) return true; if (t.Kind == 0x60) foreach (var o in t.Opts) if (HasDeep(o.Args, what)) return true; } return false; }
+
+    /// <summary>The line that makes the prisoner.</summary>
+    static Tok? CaptiveLine(Gcx g) => g.Blocks().SelectMany(b => b).FirstOrDefault(t => Makes(t, c => c == CaptiveClass) && t.Opt('r') is { Args.Count: > 0 });
+
+    /// <summary>The routine that draws the prisoner.</summary>
+    static Tok? Draw(Gcx g) => g.Body.Find(b => g.ProcOf(b) > 0 && Regex.Matches(Gcl.Write(b.Args.Where(x => x.Kind != 0)), $"command h{InmateCmd:x6} -t ").Count >= 20);
+
+    public static bool CanRescue(Gcx g) => Draw(g) != null && CaptiveLine(g) != null;
+
+    /// <summary>A stage that can have a prisoner offers him; in a rescue mission he stands where the script puts him.</summary>
+    static void ReadCaptive(MapDoc d, Gcx g, int kind, IReadOnlyDictionary<uint, ColRoute> routes)
+    {
+        if (!CanRescue(g)) return; d.Mission!.Gears.Add(new(ThingKind.Prisoner, CaptiveClass, CaptiveWord, true, "")); if (kind != Rescue) return;
+        // his route is handed on by the routines: a word among the values of a call that is a route of the map
+        var ways = new HashSet<int>(); for (int k = 0; k < 4; k++) foreach (var b in g.Body) if (g.ProcOf(b) is > 0 and var p && HasDeep(b.Args, t => k == 0 ? Makes(t, c => c == CaptiveClass) : t.Kind == 0x70 && ways.Contains(t.Call))) ways.Add(p);
+        if (g.Blocks().SelectMany(b => b).Where(t => t.Kind == 0x70 && ways.Contains(t.Call)).SelectMany(t => t.Args).FirstOrDefault(t => t.Kind == 6 && routes.TryGetValue(t.Hash, out var r) && r.Stops.Count > 0) is not { } at) return; var t = new ThingObj { Kind = ThingKind.Prisoner, Word = CaptiveWord, No = 1, Seat = at.Hash, OnRoute = true, Free = true, Turns = true, Name = Title(ThingKind.Prisoner) }; SeatThing(t, null, routes[at.Hash]); d.Load(t);
+    }
+
+    /// <summary>Writes the chosen prisoner and his place.</summary>
+    static void WriteCaptive(Gcx g, MapDoc d, MissionInfo m)
+    {
+        if (m.Kind != Rescue) return;
+        if (d.All<ThingObj>().FirstOrDefault(t => t.Kind == ThingKind.Prisoner) is { } who) if (CaptiveLine(g) is { } line) line.Opt('r')!.Args[0] = Tok.Str(who.Seat);
+        if (m.Captive < 0 || Draw(g) is not { } draw) return; var lines = draw.Args.Where(x => x.Kind != 0).ToList(); int each = lines.FindIndex(t => t.Class == EachCmd); var keep = lines.Take(Math.Max(0, each)).ToList();
+        // what belongs to this prisoner in the script stays with him: some bring a weapon of their own
+        var set = $"command h{InmateCmd:x6} -t {m.Captive.ToString(CultureInfo.InvariantCulture)}"; var own = Gcl.Parse(set).Where(x => x.Kind != 0).ToList(); void Look(List<Tok> l) { if (own.Count > 1) return; int i = l.FindIndex(t => t.Class == InmateCmd && t.Opt('t')?.Args.FirstOrDefault(x => x.Num != null)?.Num == m.Captive); if (i >= 0 && l.Count(x => x.Kind != 0) is > 1 and < 6) { own = [.. l.Where(x => x.Kind != 0)]; return; } foreach (var t in l) { if (t.Args.Count > 0) Look(t.Args); if (t.Kind == 0x60) foreach (var o in t.Opts) Look(o.Args); } }
+        Look(draw.Args); draw.Args.Clear(); draw.Args.AddRange(keep); draw.Args.AddRange(own); draw.Args.Add(Tok.End);
+    }
+}

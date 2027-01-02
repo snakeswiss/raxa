@@ -20,13 +20,13 @@ public static partial class Mission
     /// <summary>Explosive barrel: its model, the word of ours and how it stands on its place, which is the middle of the barrel.</summary>
     public const string BarrelName = "mo_st_obj_drumcan_01"; public static readonly uint BarrelModel = Hash.Str24(BarrelName); const uint BarrelWord = 0x52C000; public const double BarrelUp = 750;
     internal static Gear Barrel() => new(ThingKind.Barrel, CrateClass, BarrelWord, false, $"chara h{CrateClass:x6} h{BarrelWord:x6}:{{0}} -E h{BarrelModel:x6} -e h{{1}} -B -500 -750 -500 500 750 500 -l h{{2}} -f 134217984 -c hae4b2f");
-    static string Title(ThingKind k) => k switch { ThingKind.Goal => Tr.T("Goal"), ThingKind.Mine => Tr.T("Mine"), ThingKind.Claymore => Tr.T("Claymore"), ThingKind.Camera => Tr.T("Camera"), ThingKind.GunCamera => Tr.T("Gun camera"), ThingKind.Dog => Tr.T("Dog"), ThingKind.Boss => Tr.T("Boss"), ThingKind.Barrel => Tr.T("Explosive barrel"), ThingKind.Loot => Tr.T("Item"), ThingKind.Kerotan => Tr.T("Kerotan"), _ => Tr.T("Thing") };
+    static string Title(ThingKind k) => k switch { ThingKind.Goal => Tr.T("Goal"), ThingKind.Mine => Tr.T("Mine"), ThingKind.Claymore => Tr.T("Claymore"), ThingKind.Camera => Tr.T("Camera"), ThingKind.GunCamera => Tr.T("Gun camera"), ThingKind.Dog => Tr.T("Dog"), ThingKind.Boss => Tr.T("Boss"), ThingKind.Barrel => Tr.T("Explosive barrel"), ThingKind.Loot => Tr.T("Item"), ThingKind.Kerotan => Tr.T("Kerotan"), ThingKind.Prisoner => Tr.T("Prisoner"), _ => Tr.T("Thing") };
     /// <summary>Most of each kind that a stock stage has.</summary>
-    public static int Most(ThingKind k) => k switch { ThingKind.GunCamera => 16, ThingKind.Camera => 4, ThingKind.Claymore => 16, ThingKind.Mine => 6, ThingKind.Dog => 3, ThingKind.Barrel => 12, ThingKind.Loot => 24, ThingKind.Kerotan => 8, _ => 0 };
-    public static bool IsGear(ThingKind k) => Most(k) > 0 && !IsLoot(k);
+    public static int Most(ThingKind k) => k switch { ThingKind.GunCamera => 16, ThingKind.Camera => 4, ThingKind.Claymore => 16, ThingKind.Mine => 6, ThingKind.Dog => 3, ThingKind.Barrel => 12, ThingKind.Loot => 24, ThingKind.Kerotan => 8, ThingKind.Prisoner => 1, _ => 0 };
+    public static bool IsGear(ThingKind k) => Most(k) > 0 && !IsLoot(k) && k != ThingKind.Prisoner;
 
     static ThingKind? SeatedKind(uint c) => c switch { GoalClass => ThingKind.Goal, MineClass => ThingKind.Mine, ClaymoreClass => ThingKind.Claymore, CameraClass => ThingKind.Camera, GunCameraClass => ThingKind.GunCamera, DogClass => ThingKind.Dog, _ => Bosses.ContainsKey(c) ? ThingKind.Boss : null };
-    static bool Rides(ThingKind k) => k is ThingKind.Camera or ThingKind.GunCamera or ThingKind.Dog;
+    static bool Rides(ThingKind k) => k is ThingKind.Camera or ThingKind.GunCamera or ThingKind.Dog or ThingKind.Prisoner;
     static uint SeatOf(ThingKind k, Ran a) => k switch
     {
         ThingKind.Goal => a.Opt('p') is { Count: > 2 } p && p[0].Kind == Val.Kinds.Place ? p[0].Name : 0,

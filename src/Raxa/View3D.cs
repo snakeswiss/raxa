@@ -58,7 +58,7 @@ sealed partial class App
     {
         _vp = pos; _vs = size; ImGui.SetCursorScreenPos(pos); var io = ImGui.GetIO(); float sc = io.DisplayFramebufferScale.X; _target.Size((int)(size.X * sc), (int)(size.Y * sc)); Cam.W = Math.Max(1, (int)size.X); Cam.H = Math.Max(1, (int)size.Y); Cam.Tick(dt);
         ImGui.SetNextItemAllowOverlap(); ImGui.InvisibleButton("##view", size, ImGuiButtonFlags.MouseButtonLeft | ImGuiButtonFlags.MouseButtonRight | ImGuiButtonFlags.MouseButtonMiddle); _hover = ImGui.IsItemHovered(); bool act = ImGui.IsItemActive(); W.Seen["view"] = (pos, pos + size); var m = io.MousePos - pos; if (Walking) WalkTick(dt); else { Navigate(io, act, dt); Work3D(io, m); }
-        PlayCast(dt); OverMarks(m); _target.Begin(); Scene.Draw(Doc!, Cam, Walking ? WalkView : View, Sel, new(Theme.View.X, Theme.View.Y, Theme.View.Z)); _target.End(); var dl = ImGui.GetWindowDrawList(); dl.AddImage(_target.Tex, pos, pos + size, new(0, 1), new(1, 0)); dl.PushClipRect(pos, pos + size, true); if (!Walking) { Labels(dl); Gizmo(dl, io, m); } dl.PopClipRect(); if (Scene.Busy) dl.AddText(pos + new Vector2(14, size.Y - 26 * Theme.S), 0xFFFFFFFF, Loc.Show(L("Working out the light ...")));
+        PlayCast(dt); OverMarks(m); _target.Begin(); Scene.Draw(Doc!, Cam, Walking ? WalkView : View, Sel, new(Theme.View.X, Theme.View.Y, Theme.View.Z)); _target.End(); var dl = ImGui.GetWindowDrawList(); dl.AddImage(_target.Tex, pos, pos + size, new(0, 1), new(1, 0)); DrawTint(dl, pos, pos + size); dl.PushClipRect(pos, pos + size, true); if (!Walking) { Labels(dl); Gizmo(dl, io, m); } dl.PopClipRect(); if (Scene.Busy) dl.AddText(pos + new Vector2(14, size.Y - 26 * Theme.S), 0xFFFFFFFF, Loc.Show(L("Working out the light ...")));
     }
 
     Vector2 _rdown; bool _flew;
@@ -214,7 +214,7 @@ sealed partial class App
             else if (it is ColObj c) { int n = 0; foreach (var f in Sel.Faces) { if (f >= c.Faces.Count || ++n > 20000) continue; var v = c.Faces[f].V.Select(p => p.F).ToArray(); for (int k = 1; k + 1 < v.Length; k++) o.Tri(v[0], v[k], v[k + 1], fill); if (n < 3000) o.Loop(v, hot, 2); } }
         }
         else foreach (var i in Chosen) if (i is MeshObj or ColObj && !i.Hidden) { var b = i.Bounds(); o.Box(b.Center.F, (b.Size / 2).F, 0, Lines.Rgba(1, .55f, .2f, .85f), 0, 1.6f); }
-        if (Solo) SoloMarks(o); if (_finds != null) foreach (var c in _finds) { uint k = Lines.Rgba(c.Kind == CatchKind.Railing ? Scene3D.Hang : Scene3D.Edge); o.Line(c.A.F, c.B.F, k, 5); if (c.Kind == CatchKind.Railing) o.Line(c.A.F + Vector3.UnitY * 1000, c.B.F + Vector3.UnitY * 1000, k, 3); o.Line(c.Position.F, c.Position.F + c.Out.F * 700, k, 3); }
+        if (Solo) SoloMarks(o); MistMarks(o); if (_finds != null) foreach (var c in _finds) { uint k = Lines.Rgba(c.Kind == CatchKind.Railing ? Scene3D.Hang : Scene3D.Edge); o.Line(c.A.F, c.B.F, k, 5); if (c.Kind == CatchKind.Railing) o.Line(c.A.F + Vector3.UnitY * 1000, c.B.F + Vector3.UnitY * 1000, k, 3); o.Line(c.Position.F, c.Position.F + c.Out.F * 700, k, 3); }
         if (_at is { } h)
         {
             var p = h.p.F; var nn = h.n.F; var u = Vector3.Normalize(Vector3.Cross(nn, MathF.Abs(nn.Y) > .9f ? Vector3.UnitX : Vector3.UnitY)); float r = Cam.Pixel(p) * 12; o.Circle(p + nn * 10, u, Vector3.Cross(nn, u), r, hot, 2.5f, 24); o.Line(p, p + nn * r * 2, hot, 2.5f);

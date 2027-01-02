@@ -7,13 +7,13 @@ namespace Raxa.Core.Scene;
 /// <summary>Additions that the program makes itself when it saves.</summary>
 public sealed record Fx
 {
-    public Weather? Weather { get; init; } public Breath? Breath { get; init; } public MapPlan? Map { get; init; } public Haze? Haze { get; init; }
+    public Weather? Weather { get; init; } public Breath? Breath { get; init; } public MapPlan? Map { get; init; } public Haze? Haze { get; init; } public Tint? Tint { get; init; } public Mist? Mist { get; init; }
     /// <summary>Own commands in text form, put into the script of every region.</summary>
     public string Commands { get; init; } = "";
     /// <summary>Things of a versus stage that were read as models, see <see cref="Fixtures"/>; Bare = the script keeps none of its own.</summary>
     public List<string> Things { get; init; } = []; public bool Bare { get; init; }
     /// <summary>Which of them changed, so that a save leaves the others alone.</summary>
-    public bool WeatherNew { get; init; } public bool BreathNew { get; init; } public bool MapNew { get; init; } public bool HazeNew { get; init; }
+    public bool WeatherNew { get; init; } public bool BreathNew { get; init; } public bool MapNew { get; init; } public bool HazeNew { get; init; } public bool TintNew { get; init; } public bool MistNew { get; init; }
 }
 
 /// <summary>The open map: items, pictures, light and look, with undo.</summary>

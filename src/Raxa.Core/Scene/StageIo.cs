@@ -30,7 +30,7 @@ public static class StageIo
             }
             foreach (var (file, at) in st.LevelParts) Try(file, () => d.Load(new MeshObj { Name = file[..^4], Mesh = new Mdp(st.Get(file)!).Faces, Role = Role.Prop, Model = file[..^4], Record = -3, Locked = true, Pos = at.F }));
             foreach (var p in sc.MovingPictures()) if (models.TryGetValue(p.Model, out var f) && !Own(f.name)) Try(f.name, () => d.Load(new MeshObj { Name = f.name[..^4], Mesh = new Mdp(f.data).Faces, Role = Role.Prop, Model = f.name[..^4], Record = -2, Pos = p.Pos, Drift = new Drift { U = p.U, V = p.V } }));
-            d.Fx = new Fx { Weather = Effects.HasWeather(st) ? new Weather() : null, Breath = Effects.HasBreath(st) ? new Breath() : null, Haze = Effects.ReadHaze(sc.G) };
+            d.Fx = new Fx { Weather = Effects.HasWeather(st) ? new Weather() : null, Breath = Effects.HasBreath(st) ? new Breath() : null, Haze = Effects.ReadHaze(sc.G), Tint = Effects.ReadTint(sc.G), Mist = Effects.HasMist(st) ? new Mist() : null };
         }
         if (st.GeomName is { } gn) Try(gn, () => LoadGeom(d, new Geom(st.Files[gn]), sc)); if (sc != null && d.Mission == null) Try("things", () => Fixtures.Read(d, sc.G, st)); d.SavedRev = d.Rev; return d;
     }
@@ -95,6 +95,7 @@ public static class StageIo
         foreach (var c in d.All<CatchObj>()) { var (z, l, rim) = Dress(c); zones.Add(z); lines.Add(l); faces.AddRange(rim); }
         foreach (var l in d.All<LadderObj>()) { var (f, t) = Dress(l); zones.Add(f); zones.Add(t); }
         if (d.Fx.Breath != null && d.Fx.BreathNew) { zones.RemoveAll(z => (z.Id & 0xFFFFFF) == Effects.BreathZone); zones.AddRange(Effects.BreathZones(new Finder(d).Reach, bas.GridFor(faces, opt))); }
+        static bool Air(ColZone z) => (z.Id & 0xFFFFFF) == Effects.AirZone; bool air = d.Fx.Mist != null || d.Fx.Tint != null && d.Mission == null; if (d.Fx.MistNew || d.Fx.TintNew || on != d.Base && air && !zones.Exists(Air)) { zones.RemoveAll(Air); if (air) zones.AddRange(Effects.AirZones(new Finder(d).Reach, bas.GridFor(faces, opt))); }
         static bool Sky(ColZone z) => (z.Id & 0xFFFFFF) is var i && (i == Effects.FallZone || i == Effects.RoofZone); if (d.Fx.WeatherNew || on != d.Base && d.Fx.Weather != null && !zones.Exists(Sky)) { zones.RemoveAll(Sky); if (d.Fx.Weather != null) zones.AddRange(Effects.WeatherZones(new Finder(d).Reach, bas.GridFor(faces, opt), d.LevelSoup())); }
         if (d.All<RouteObj>().Any()) opt.Paths = d.All<RouteObj>().Select(r => r.R).ToList();
         return bas.Build(faces, zones, d.All<CornerObj>().Select(c => c.C).ToList(), lines, d.Sounds, d.All<PlaceObj>().Select(p => p.P).ToList(), opt);
@@ -125,7 +126,7 @@ public static class StageIo
             }
         }
         if ((dirty & Part.Light) != 0) { string n = st.LightName ?? "level_d.lt2"; var b = d.Lights().Write(); st.Put(n, b); if (foreign) foreach (var other in st.All().Select(f => f.name).Where(f => f.EndsWith(".lt2") && f != n && !f.Contains("sky")).ToList()) st.Put(other, b); notes.Add(n + ": " + Tr.T("{0} lights, {1} bytes", d.All<LightObj>().Count(), b.Length)); }
-        if ((dirty & Part.Collision) != 0 || d.Fx.BreathNew || d.Fx.WeatherNew) { string n = st.GeomName ?? "n01kai.geom"; var b = BuildGeom(d, opt.Collision, foreign ? target : d.Base); st.Put(n, b); notes.Add(n + ": " + opt.Collision.Log[^1]); if (d.Mission != null && (dirty & Part.Collision) != 0) PathNet.Write(d, st, notes); }
+        if ((dirty & Part.Collision) != 0 || d.Fx.BreathNew || d.Fx.WeatherNew || d.Fx.MistNew || d.Fx.TintNew) { string n = st.GeomName ?? "n01kai.geom"; var b = BuildGeom(d, opt.Collision, foreign ? target : d.Base); st.Put(n, b); notes.Add(n + ": " + opt.Collision.Log[^1]); if (d.Mission != null && (dirty & Part.Collision) != 0) PathNet.Write(d, st, notes); }
         else if ((dirty & Part.Places) != 0 && st.GeomName is { } g) { st.Put(g, new Geom(st.Files[g]).WithPlaces(d.All<PlaceObj>().Select(p => p.P).ToList(), d.All<RouteObj>().Any() ? d.All<RouteObj>().Select(r => r.R).ToList() : null)); notes.Add(g + ": " + Tr.T("places moved")); }
         // models that the scripts place
         var props = d.All<MeshObj>().Where(m => m.Role is Role.Prop or Role.Sky && m.Model != null).ToList();
@@ -136,7 +137,7 @@ public static class StageIo
             var r = MdpWriter.Write(s, Hash.Str24(m.Model!)); st.Put(m.Model + ".mdp", r.Mdp); st.Put(m.Model + ".mdpb", r.Mdpb); var codes = Enumerable.Range(0, m.Mesh.Count).Select(t => m.Mesh.Tex[t]).Distinct().Where(d.Textures.ContainsKey).ToList(); if (codes.Count > 0) st.Put(m.Model + ".txp", Txp.Write(codes.ConvertAll(c => Fit(d.Textures[c])))); notes.Add(m.Model + ".mdp: " + Tr.T("{0} faces", m.Mesh.Count));
         }
         uint Lamp(uint h) { if (h == 0) return 0; if (foreign && d.Base?.All().FirstOrDefault(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == h) is { data: { } b } own && own.name != st.LightName) st.Put(own.name, b); return st.All().Any(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == h) ? h : 0; }
-        bool fx = d.Fx.HazeNew || foreign || d.Fx.WeatherNew || d.Fx.BreathNew || d.Fx.MapNew || d.Fx.Commands.Length > 0 || foreign && (d.Fx.Weather != null || d.Fx.Breath != null);
+        bool fx = d.Fx.HazeNew || foreign || d.Fx.TintNew || d.Fx.MistNew || d.Fx.WeatherNew || d.Fx.BreathNew || d.Fx.MapNew || d.Fx.Commands.Length > 0 || foreign && (d.Fx.Weather != null || d.Fx.Breath != null);
         if (!fresh && ((dirty & (Part.Script | Part.Look)) != 0 || d.Texts.Count > 0 || fx))
         {
             var list = new List<(string name, StageScript s)>(); var placed = new HashSet<uint>();
@@ -154,7 +155,7 @@ public static class StageIo
                 if ((dirty & Part.Look) != 0) s.WriteLook(s.ReadLook(), d.Look); list.Add((n, s));
             }
             if (!foreign && d.Mission is { Own: true } && Memory.GameOf(st) is var game and > 0) { var men = d.All<GuardObj>().ToList(); Arsenal.Undress(st, game, men.ConvertAll(o => o.Unit), h => list.Exists(l => l.s.Names(h)), notes); Arsenal.Dress(st, game, men.Select(o => o.Unit), notes); var all = list.ConvertAll(l => l.s.G); if (men.Exists(o => o.Star != null)) { Stars.Kit(st, d.Mission.Kit, notes); Stars.Dress(d, st, all, notes); } Arsenal.Fill(st, game, [.. men.Select(o => o.Weapon), .. men.Exists(o => o.Star is { Body.Length: > 0 } && o.Weapon == Stars.Pistol) ? new[] { 18 } : []], notes); Voices.Fit(st, all, game, [.. all.SelectMany(Mission.TypesOf).Distinct()], false, notes); }
-            var gs = list.ConvertAll(l => (l.name, l.s.G)); if (d.Fx.WeatherNew || foreign && d.Fx.Weather != null) Effects.SetWeather(st, d, d.Fx.Weather, gs); if (d.Fx.HazeNew || foreign) foreach (var (_, x) in gs) Effects.SetHaze(x, d.Fx.Haze); if (d.Fx.BreathNew || foreign && d.Fx.Breath != null) Effects.SetBreath(st, d.Fx.Breath, gs);
+            var gs = list.ConvertAll(l => (l.name, l.s.G)); if (d.Fx.WeatherNew || foreign && d.Fx.Weather != null) Effects.SetWeather(st, d, d.Fx.Weather, gs); if (d.Fx.HazeNew || foreign) foreach (var (_, x) in gs) Effects.SetHaze(x, d.Fx.Haze); if (d.Fx.TintNew || foreign && d.Fx.Tint != null) foreach (var (_, x) in gs) Effects.SetTint(x, d.Fx.Tint); if (d.Fx.MistNew || foreign && d.Fx.Mist != null) Effects.SetMist(st, d.Fx.Mist, gs, () => new Finder(d).Reach); if (d.Fx.BreathNew || foreign && d.Fx.Breath != null) Effects.SetBreath(st, d.Fx.Breath, gs);
             if (d.Fx.MapNew && d.Fx.Map != null && MiniMap.Keys(st).Count > 0) { var keys = MiniMap.Keys(st); var plan = d.Fx.Map; if (plan.Storeys.Exists(x => !keys.Contains(x.Key))) { var l = plan.Storeys.Where(x => keys.Contains(x.Key)).ToList(); if (l.Count == 0) l = [new(keys[0], -100000)]; plan = plan with { Storeys = l }; } var mm = MiniMap.Make(d, plan, new Finder(d).Reach); mm.Put(st, gs.Select(x => x.G)); notes.Add(Tr.T("mini map: {0} x {1}, {2} storeys", mm.W, mm.H, mm.Storeys.Count)); }
             if (d.Fx.Commands.Trim().Length > 0) foreach (var (_, x) in gs) Effects.AddText(x, d.Fx.Commands);
             if (d.Mission == null && Mission.Breaks(d) && gs.Count > 0 && !Mission.IsSolo(gs[0].G)) Mission.LinkBarrels(st);

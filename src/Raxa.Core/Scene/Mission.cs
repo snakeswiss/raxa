@@ -43,7 +43,7 @@ public sealed class GuardObj : Item
     public override Box Bounds() => new(At - new V3(300, 0, 300), At + new V3(300, 1800, 300));
 }
 
-public enum ThingKind { Start, Truck, Door, Crate, Pickup, Actor, Solid, Marker, Other, Goal, Mine, Claymore, Camera, GunCamera, Dog, Boss, Barrel, Loot, Kerotan }
+public enum ThingKind { Start, Truck, Door, Crate, Pickup, Actor, Solid, Marker, Other, Goal, Mine, Claymore, Camera, GunCamera, Dog, Boss, Barrel, Loot, Kerotan, Prisoner }
 
 /// <summary>Something the script makes at a place: truck, door, item ...</summary>
 public sealed class ThingObj : Item
@@ -101,8 +101,8 @@ public static partial class Mission
         d.Mission = d.Mission with { Stock = d.All<GuardObj>().Count(), Kits = d.All<GuardObj>().Where(g => g.Type >= 0).Select(g => new Kit(g.Word, g.Unit, g.Type, g.Weapon)).Distinct().ToList() };
         if (was != null) { d.Mission.Kits.AddRange(was.Kits.Except(d.Mission.Kits)); } else MoreKits(sg, run, d.Mission, geomPlaces, routes);
         // the player start: a named place or numbers
-        var start = run.All.Where(a => a.Class == StartClass && a.Opt('p') is { Count: > 2 } p && p[0].Known).ToList(); if (start.Find(a => a.Opt('p')![0].Kind == Val.Kinds.Place) is { } sp) d.Mission.Start = sp.Opt('p')![0].Name; Things(d, run, geomPlaces, routes); ReadLoot(d, sc.G);
-        var (kinds, sec) = Rules(sc.G, n => d.Base?.Get(n) != null); if (was is { Kind: >= 0 }) kinds = was.Kinds; d.Mission = d.Mission with { Gears = [.. d.Mission.Gears, .. (was?.Gears ?? []).Where(x => !d.Mission.Gears.Exists(y => y.Kind == x.Kind))], Kinds = kinds, StockSeconds = was?.StockSeconds > 0 ? was.StockSeconds : sec, Kind = way, StockKind = was?.StockKind ?? way, Seconds = was?.Seconds ?? 0 };
+        var start = run.All.Where(a => a.Class == StartClass && a.Opt('p') is { Count: > 2 } p && p[0].Known).ToList(); if (start.Find(a => a.Opt('p')![0].Kind == Val.Kinds.Place) is { } sp) d.Mission.Start = sp.Opt('p')![0].Name; Things(d, run, geomPlaces, routes); ReadLoot(d, sc.G); ReadCaptive(d, sc.G, way, routes);
+        var (kinds, sec) = Rules(sc.G, n => d.Base?.Get(n) != null); if (was is { Kind: >= 0 }) kinds = was.Kinds; d.Mission = d.Mission with { Gears = [.. d.Mission.Gears, .. (was?.Gears ?? []).Where(x => !d.Mission.Gears.Exists(y => y.Kind == x.Kind))], Kinds = kinds, StockSeconds = was?.StockSeconds > 0 ? was.StockSeconds : sec, Kind = way, StockKind = was?.StockKind ?? way, Seconds = was?.Seconds ?? 0, Captive = was?.Captive ?? -1 };
         foreach (var p in d.Items.OfType<PlaceObj>()) if (PlaceNames.Find(p.P.Name, out _, out _)) p.Hidden = true;
         foreach (var p in d.Items.OfType<PlaceObj>()) if (p.P.Name == d.Mission.Start && p.P.Name != 0) { p.Hidden = false; p.Name = Tr.T("Player start"); } else if (run.Places.Contains(p.P.Name) && !PlaceNames.Find(p.P.Name, out _, out _)) { p.Hidden = false; p.Name = Tr.T("Script place {0}", Names.Show(p.P.Name)); }
         // zones the script listens to
@@ -112,8 +112,9 @@ public static partial class Mission
     /// <summary>Reads soldiers and things again, after another case was chosen.</summary>
     public static void Again(MapDoc d)
     {
-        if (d.Base?.GeomName is not { } gn) return; d.Items.RemoveAll(i => i is GuardObj or ThingObj); var g = new Geom(d.Base.Files[gn]); var keep = d.All<RouteObj>().ToList(); g.Paths.Clear(); foreach (var r in keep) g.Paths.Add(r.R); d.Items.RemoveAll(i => i is RouteObj);
+        if (d.Base?.GeomName is not { } gn) return; var held = d.All<ThingObj>().FirstOrDefault(t => t.Kind == ThingKind.Prisoner && t.Seat >> 12 == NewRoute >> 12); d.Items.RemoveAll(i => i is GuardObj or ThingObj); var g = new Geom(d.Base.Files[gn]); var keep = d.All<RouteObj>().ToList(); g.Paths.Clear(); foreach (var r in keep) g.Paths.Add(r.R); d.Items.RemoveAll(i => i is RouteObj);
         foreach (var n in d.Base.Scripts) { StageScript s; try { s = new StageScript(d.Base.Files[n]); if (d.Texts.TryGetValue(n, out var t)) Gcl.Apply(s.G, t); } catch (FormatException) { continue; } Read(d, s, g); break; }
+        if (held != null && d.Mission?.Kind == Rescue) { foreach (var t in d.All<ThingObj>().Where(t => t.Kind == ThingKind.Prisoner).ToList()) d.Items.Remove(t); held.Id = 0; d.Load(held); }
     }
 
     public static void Seat(GuardObj o, ColRoute? r) { if (r == null || r.Stops.Count == 0) { o.Hidden = true; return; } var s = r.Stops[Math.Clamp(o.Start, 0, r.Stops.Count - 1)]; o.At = s.Pos; o.Way = Item.Wrap(Math.Atan2(s.Look.X - s.Pos.X, s.Look.Z - s.Pos.Z) * 180 / Math.PI); }
@@ -165,7 +166,7 @@ public static partial class Mission
     /// <summary>Moves things and writes the list of soldiers into one script.</summary>
     public static void Write(MapDoc d, Gcx g, List<string> notes)
     {
-        if (d.Mission is not { } m) { WriteBarrels(d, g); return; } if (m.Own || m.Kind != m.StockKind || m.Seconds > 0) WriteRules(g, m); var moved = d.All<ThingObj>().Where(t => t.Seat == 0 && t.Field != null && !t.Field.SequenceEqual(t.OldField!) || t.Seat == 0 && (t.Pos - t.From).Length > .5 || Math.Abs(Item.Wrap(t.Way - t.FromWay + 180) - 180) > .4).ToList();
+        if (d.Mission is not { } m) { WriteBarrels(d, g); return; } if (m.Own || m.Kind != m.StockKind || m.Seconds > 0) WriteRules(g, m); WriteCaptive(g, d, m); var moved = d.All<ThingObj>().Where(t => t.Seat == 0 && t.Field != null && !t.Field.SequenceEqual(t.OldField!) || t.Seat == 0 && (t.Pos - t.From).Length > .5 || Math.Abs(Item.Wrap(t.Way - t.FromWay + 180) - 180) > .4).ToList();
         if (moved.Count > 0 || m.Gone.Count > 0)
         {
             var run = new GclRun(g, d.Cases); var at = Keys(run).Select((k, i) => (k, i)).ToDictionary(x => x.k, x => x.i); var done = new HashSet<(Tok, int)>();
@@ -278,6 +279,8 @@ public sealed record MissionInfo
     public string Kit { get; init; } = "";
     /// <summary>Kinds of mission the script knows, the chosen one (-1 = the saved game says it), the time in seconds (0 = as it was).</summary>
     public List<int> Kinds { get; init; } = []; public int Kind { get; init; } = -1; public int StockKind { get; init; } = -1; public int Seconds { get; init; } public int StockSeconds { get; init; }
+    /// <summary>Rescue missions: number of the prisoner, -1 = the game draws him.</summary>
+    public int Captive { get; init; } = -1;
 }
 /// <summary>Soldier word, unit, body and weapon that belong together.</summary>
 public sealed record Kit(uint Word, int Unit, int Type, int Weapon);
