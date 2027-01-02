@@ -1234,5 +1234,6 @@
  "With the names they have in the script": "スクリプトでの名前で表示します",
  "drawn by the game": "ゲームが選ぶ",
  "Glows: adds its light": "光る：後ろに光を足す",
- "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "太陽や月、ランプの光に使います。後ろにあるものが明るくなります"
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "太陽や月、ランプの光に使います。後ろにあるものが明るくなります",
+ "The base stage does not have this. These stages of the game have it: {0}": "土台のステージにはありません。ゲームの次のステージにあります：{0}"
 }

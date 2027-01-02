@@ -1234,5 +1234,6 @@
  "With the names they have in the script": "С именами из скрипта",
  "drawn by the game": "выбирает игра",
  "Glows: adds its light": "Светится: добавляет свой свет",
- "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "Для солнца, луны или ореола лампы: делает светлее то, что позади"
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "Для солнца, луны или ореола лампы: делает светлее то, что позади",
+ "The base stage does not have this. These stages of the game have it: {0}": "В базовом уровне этого нет. Это есть в уровнях игры: {0}"
 }

@@ -1234,5 +1234,6 @@
  "With the names they have in the script": "Com os nomes que têm no script",
  "drawn by the game": "sorteado pelo jogo",
  "Glows: adds its light": "Brilha: soma a sua luz",
- "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "Para um sol, uma lua ou o halo de uma lâmpada: clareia o que está atrás"
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "Para um sol, uma lua ou o halo de uma lâmpada: clareia o que está atrás",
+ "The base stage does not have this. These stages of the game have it: {0}": "O stage de base não tem isto. Estes stages do jogo têm: {0}"
 }

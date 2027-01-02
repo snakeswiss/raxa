@@ -17,6 +17,8 @@ public sealed class DiscModels
         var o = new DiscModels();
         if (d.Read(Disc.StageDir + "r_main01/_zar") is { } z) foreach (var m in Zar.Read(z, out _)) { stop.ThrowIfCancellationRequested(); if (m.Name == "resident.dar") foreach (var x in Dar.Read(m.Data, out _)) o.Take(x); else if (m.Name == "resident.qar") foreach (var x in Qar.Read(m.Data)) o.Take(x); }
         if (d.Read("psp_game/usrdir/slot.dat") is { } b) { stop.ThrowIfCancellationRequested(); o.Slots(b, [.. Arms.Models, Player, .. Stars.Models, .. Inmate.Models]); if (d.Game == 2) o.Stages[Stars.People] = Stars.Bodies(o); }
+        // cameras and dogs, so that they can be shown on every base
+        foreach (var (n, files) in d.Game == 1 ? [("st09", "sv_camera"), ("st19", "gun_camera"), ("st05", "grd")] : new[] { ("trneko0103", "gun_camera"), ("trneko0901", "grd") }) if (d.Open(n) is { } has) foreach (var (f, b2) in has.All()) if (f.StartsWith(files + ".") || f.StartsWith(files + "_def.")) o.Take(new(f, b2));
         foreach (var n in Arsenal.Stages(d.Game).Append(Arsenal.FrogStage(d.Game)))
         {
             stop.ThrowIfCancellationRequested(); if (d.Open(n) is not { } st) continue; st = o.Stages[n] = Arsenal.Part(st); if (n == Arsenal.FrogStage(d.Game)) { foreach (var (f, b2) in st.All()) if (f.StartsWith("kerotan.")) o.Take(new(f, b2)); o.Stages[n] = Stage.From(n, st.All().Where(f => f.name.StartsWith("kerotan."))); continue; } foreach (var (f, b2) in st.All()) if (!f.EndsWith(".mtar")) o.Take(new(f, b2));
@@ -53,8 +55,12 @@ public sealed class Cast
     {
         _game = Memory.GameOf(st) is > 0 and var g ? g : 2; HasDisc = disc != null;
         if (st != null) foreach (var (n, b) in st.All()) if (n.EndsWith(".mdp")) _mdp.TryAdd(Hash.Str24(n[..^4]), b); else if (n.EndsWith(".txp")) _txp.TryAdd(Hash.Str24(n[..^4]), b); else if (n.EndsWith(".mtar")) _mtar.TryAdd(n[..^5], b);
-        if (disc != null) { foreach (var (k, b) in disc.Models) _mdp.TryAdd(k, b); foreach (var (k, b) in disc.Pictures) _txp.TryAdd(k, b); foreach (var (k, b) in disc.Motions) if (k == "enemy") _mtar[k] = b; else _mtar.TryAdd(k, b); }
+        if (disc != null) { foreach (var (k, b) in disc.Models) _mdp.TryAdd(k, b); foreach (var (k, b) in disc.Pictures) _txp.TryAdd(k, b); foreach (var (k, b) in disc.Motions) if (k == "enemy" || k == "researcher" && !Calm(_mtar.GetValueOrDefault(k))) _mtar[k] = b; else _mtar.TryAdd(k, b); }
     }
+
+    const uint Idle = 0x23A919;
+    /// <summary>Some stages bring the motions of scientists without the one for standing.</summary>
+    static bool Calm(byte[]? b) { try { return b != null && new Mtar(b).Find(Idle) >= 0; } catch (Exception e) when (e is FormatException or IndexOutOfRangeException or ArgumentException) { return false; } }
 
     Mtar? Motions(string n) { if (!_motions.TryGetValue(n, out var m)) { m = null; try { if (_mtar.TryGetValue(n, out var b)) m = new Mtar(b); } catch (Exception e) when (e is FormatException or IndexOutOfRangeException or ArgumentException) { } _motions[n] = m; } return m; }
     Figure? Make(string key, Func<Figure?> make) { if (!_made.TryGetValue(key, out var f)) { try { f = make(); } catch (Exception e) when (e is FormatException or IndexOutOfRangeException or ArgumentException or OverflowException) { f = null; } _made[key] = f; } return f; }
@@ -64,7 +70,7 @@ public sealed class Cast
     {
         if (!_mdp.TryGetValue(body != 0 ? body : Hash.Str24(model), out var b)) return null; var f = new Figure(Motions(motions)); f.Add(new Mdp(b), _txp, look); if (more.Length > 0 && _mdp.TryGetValue(Hash.Str24(more), out var e)) f.Add(new Mdp(e), _txp, 0, stay: true);
         if (Arms.Model(arm) is > 0 and var h && _mdp.TryGetValue(h, out var w)) f.Add(new Mdp(w), _txp, 0, Arms.Hand, Arms.Grip(arm));
-        if (motions == "grd") f.Acts((0xC4B117, 0), (0xC41063, 0), (0xC41063, 0)); else if (motions == "researcher") f.Acts((0x23A919, 0), (0, 0), (0, 0)); else if (motions == "enemy") { var (idle, walk, slow) = shield ? ((0xCD3387, 0x5AD092), (0x8A3509, 0xB30973), (0x9B3B17, 0x2CAAC9)) : Holds(arm); f.Acts(idle, walk, slow); } return f;
+        if (motions == "grd") f.Acts((0xC4B117, 0), (0xC41063, 0), (0xC41063, 0)); else if (motions == "researcher") f.Acts((Idle, 0), (0, 0), (0, 0)); else if (motions == "enemy") { var (idle, walk, slow) = shield ? ((0xCD3387, 0x5AD092), (0x8A3509, 0xB30973), (0x9B3B17, 0x2CAAC9)) : Holds(arm); f.Acts(idle, walk, slow); } return f;
     });
 
     /// <summary>How calm soldiers stand, walk and take stairs with an item, as seen in the running game: a motion for the body and one for the arms.</summary>

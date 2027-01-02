@@ -1234,5 +1234,6 @@
  "With the names they have in the script": "بالأسماء التي لها في السكربت",
  "drawn by the game": "تختاره اللعبة",
  "Glows: adds its light": "يتوهج: يضيف ضوءه",
- "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "لشمس أو قمر أو هالة مصباح: يضيء ما خلفه"
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "لشمس أو قمر أو هالة مصباح: يضيء ما خلفه",
+ "The base stage does not have this. These stages of the game have it: {0}": "لا يوجد هذا في مرحلة الأساس. يوجد في مراحل اللعبة هذه: {0}"
 }

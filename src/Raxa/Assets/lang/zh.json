@@ -1234,5 +1234,6 @@
  "With the names they have in the script": "使用脚本中的名称",
  "drawn by the game": "由游戏随机选择",
  "Glows: adds its light": "发光：叠加自身的光",
- "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "用于太阳、月亮或灯光的光晕：使后面的东西变亮"
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "用于太阳、月亮或灯光的光晕：使后面的东西变亮",
+ "The base stage does not have this. These stages of the game have it: {0}": "基础关卡没有这个。游戏中有它的关卡：{0}"
 }
