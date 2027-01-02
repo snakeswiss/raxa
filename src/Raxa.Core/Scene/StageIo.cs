@@ -133,9 +133,10 @@ public static class StageIo
         if (foreign && d.Base != null) { foreach (var m in props.Select(m => m.Model!).Distinct()) st.Take(d.Base, m); st.Drop(level[..^4] + ".eft"); if (d.Base.LevelName is { } bn && d.Base.Get(bn[..^4] + ".eft") is { } eft) st.Put(level[..^4] + ".eft", eft); }
         foreach (var m in props.Where(m => m.Mesh.Count > 0 && (!st.Has(m.Model + ".mdp") || foreign && d.Base?.Has(m.Model + ".mdp") != true && m.Model + ".mdp" != level)).GroupBy(m => m.Model).Select(x => x.First()))
         {
-            var s = m.Mesh; if (m.Shared || m.Role == Role.Sky) { s = s.Clone(); s.C ??= Enumerable.Repeat(Vector3.One, s.P.Length).ToArray(); for (int t = 0; t < s.Count; t++) s.Mode[t] |= Draw.Unlit; }
+            var s = m.Mesh; if (m.Shared || m.Role == Role.Sky) { s = s.Clone(); if (m.Glow == null) s.C ??= Enumerable.Repeat(Vector3.One, s.P.Length).ToArray(); for (int t = 0; t < s.Count; t++) s.Mode[t] |= (m.Role == Role.Sky ? Draw.Clear : 0) | (m.Glow == null ? Draw.Unlit : 0); }
             var r = MdpWriter.Write(s, Hash.Str24(m.Model!)); st.Put(m.Model + ".mdp", r.Mdp); st.Put(m.Model + ".mdpb", r.Mdpb); var codes = Enumerable.Range(0, m.Mesh.Count).Select(t => m.Mesh.Tex[t]).Distinct().Where(d.Textures.ContainsKey).ToList(); if (codes.Count > 0) st.Put(m.Model + ".txp", Txp.Write(codes.ConvertAll(c => Fit(d.Textures[c])))); notes.Add(m.Model + ".mdp: " + Tr.T("{0} faces", m.Mesh.Count));
         }
+        foreach (var m in props) if (m.Glow is { } glow) st.Put(m.Model + ".lt2", glow); uint LampOf(MeshObj m) => m.Glow != null ? Hash.Str24(m.Model!) : Lamp(m.Lamp);
         uint Lamp(uint h) { if (h == 0) return 0; if (foreign && d.Base?.All().FirstOrDefault(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == h) is { data: { } b } own && own.name != st.LightName) st.Put(own.name, b); return st.All().Any(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == h) ? h : 0; }
         bool fx = d.Fx.HazeNew || foreign || d.Fx.TintNew || d.Fx.MistNew || d.Fx.WeatherNew || d.Fx.BreathNew || d.Fx.MapNew || d.Fx.Commands.Length > 0 || foreign && (d.Fx.Weather != null || d.Fx.Breath != null);
         if (!fresh && ((dirty & (Part.Script | Part.Look)) != 0 || d.Texts.Count > 0 || fx))
@@ -148,7 +149,7 @@ public static class StageIo
                 if ((dirty & Part.Script) != 0)
                 {
                     foreach (var p in s.Props()) placed.Add(p.Model);
-                    s.SetProps(props.Where(m => m.Drift == null && (foreign || m.Record is not (-3 or Fixtures.Mark))).Select(m => (foreign ? -1 : m.Record == -2 ? -1 : m.Record, new StageScript.Placed(Hash.Str24(m.Model!), m.Role == Role.Sky || m.Behind, m.Pos, Snap(MeshObj.Euler(m.Rot)), m.Scale, m.Rotor, m.Shared) { Lamp = Lamp(m.Lamp) })).ToList(), st.LightName is { } ln ? Hash.Str24(ln[..^4]) : 0, foreign ? [] : d.All<MeshObj>().Where(m => m.Model == null && m.Record >= 0).Select(m => m.Record).ToHashSet());
+                    s.SetProps(props.Where(m => m.Drift == null && (foreign || m.Record is not (-3 or Fixtures.Mark))).Select(m => (foreign ? -1 : m.Record == -2 ? -1 : m.Record, new StageScript.Placed(Hash.Str24(m.Model!), m.Role == Role.Sky || m.Behind, m.Pos, Snap(MeshObj.Euler(m.Rot)), m.Scale, m.Rotor, m.Shared) { Lamp = LampOf(m) })).ToList(), st.LightName is { } ln ? Hash.Str24(ln[..^4]) : 0, foreign ? [] : d.All<MeshObj>().Where(m => m.Model == null && m.Record >= 0).Select(m => m.Record).ToHashSet());
                     s.SetMovingPictures(props.Where(m => m.Drift != null).Select(m => new StageScript.MovingPicture(Hash.Str24(m.Model!), m.Pos, m.Drift!.U, m.Drift.V)).ToList(), h => FallCodes.Contains(h));
                     Part2(d, s, n, foreign, notes); if (d.Mission == null && (!foreign || !Mission.IsSolo(s.G))) Fixtures.Write(d, s.G, foreign || d.Fx.Bare); if (!foreign) Mission.Write(d, s.G, notes);
                 }

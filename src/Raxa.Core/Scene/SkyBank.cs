@@ -26,19 +26,24 @@ public static partial class SkyBank
 
     public static List<GameSky> Read(Disc disc, CancellationToken stop = default)
     {
-        var o = new List<GameSky>(); string had = ""; var seen = new HashSet<string>(); MapDoc? d = null; GameSky? dark = null;
+        var o = new List<GameSky>(); string had = ""; var seen = new HashSet<string>(); MapDoc? d = null; GameSky? dark = null; Stage? st = null;
         foreach (var l in disc.Game == 1 ? First : Plus)
         {
             stop.ThrowIfCancellationRequested(); var w = l.Split(' '); bool other = char.IsUpper(w[1][0]), night = w[1] is "n" or "N";
-            if (had != w[0]) { had = w[0]; d = null; try { if (disc.Open(w[0]) is { } st) { if (st.Plain) st.SetRegion(st.GuessRegion()); d = StageIo.Load(st, []); } } catch (Exception e) when (e is not OperationCanceledException) { } } if (d == null) continue;
+            if (had != w[0]) { had = w[0]; d = null; try { if ((st = disc.Open(w[0])) != null) { if (st.Plain) st.SetRegion(st.GuessRegion()); d = StageIo.Load(st, []); } } catch (Exception e) when (e is not OperationCanceledException) { } } if (d == null) continue;
             var parts = d.All<MeshObj>().Where(m => IsPart(m) && m.Drift == null && m.Mesh.Count > 0).ToList(); if (parts.Exists(m => m.Hidden)) parts.RemoveAll(m => Dark(m) is { } x ? x != night : m.Hidden != other && !IsHill(m)); if (night && parts.Exists(m => IsHill(m) && Dark(m) == true)) parts.RemoveAll(m => IsHill(m) && Dark(m) != true); parts = [.. parts.GroupBy(m => m.Model).Select(g => g.First())]; if (parts.Find(m => m.Role == Role.Sky) is not { } dome) continue;
-            var p = new Dictionary<uint, TexEntry>(); foreach (var c in parts.SelectMany(m => m.Mesh.Tex.Take(m.Mesh.Count)).Distinct()) if (d.Textures.TryGetValue(c, out var e)) p[c] = e; var floors = d.All<PlaceObj>().Where(x => !x.Hidden).Select(x => x.P.Pos.Y).Order().ToList();
+            parts = parts.ConvertAll(m => Lit(m, d, st!)); dome = parts.Find(m => m.Role == Role.Sky)!; var p = new Dictionary<uint, TexEntry>(); foreach (var c in parts.SelectMany(m => m.Mesh.Tex.Take(m.Mesh.Count)).Distinct()) if (d.Textures.TryGetValue(c, out var e)) p[c] = e; var floors = d.All<PlaceObj>().Where(x => !x.Hidden).Select(x => x.P.Pos.Y).Order().ToList();
             var s = new GameSky { Stage = w[0], Id = w[0] + (night ? "_n" : "_d"), Night = night, Parts = parts, Pictures = p, Sun = other && dark != null ? dark.Sun : d.Sun, Look = other && dark != null ? dark.Look : d.Look, Floor = floors.Count > 0 ? floors[floors.Count / 2] : 0 };
             s.Face = s.Parts.Where(m => m == dome).SelectMany(m => m.Mesh.Tex.Take(m.Mesh.Count)).Select(c => p.GetValueOrDefault(c)?.Pic).FirstOrDefault(x => x != null); if (night && !other) dark ??= s;
             // several stages share their pictures: one of them is enough
             static ulong Sum(Picture x) { ulong h = 14695981039346656037; foreach (var v in x.Rgba) h = (h ^ v) * 1099511628211; return h; } if (seen.Add(string.Join(" ", parts.Where(m => m == dome || IsHill(m)).SelectMany(m => m.Mesh.Tex.Take(m.Mesh.Count)).Distinct().Where(p.ContainsKey).Select(c => Sum(p[c].Pic)).Order()))) o.Add(s);
         }
         return o;
+    }
+    /// <summary>The same with a light file of its own: what the lamps of its stage give.</summary>
+    static MeshObj Lit(MeshObj m, MapDoc d, Stage st)
+    {
+        var q = (MeshObj)m.Copy(); var own = m.Lamp == 0 ? null : st.All().FirstOrDefault(f => f.name.EndsWith(".lt2") && Hash.Str24(f.name[..^4]) == m.Lamp).data; if (own != null || !m.Mesh.Mode.Take(m.Mesh.Count).All(x => (x & Draw.Unlit) != 0)) q.Glow = own ?? new LightSet { SunDir = d.Sun.SunDir, Sun = d.Sun.Sun, Ambient = d.Sun.Ambient }.Write(); return q;
     }
     /// <summary>Whether the name says that it belongs to the night or to the day.</summary>
     static bool? Dark(MeshObj m) => m.Model is not { } n ? null : n.EndsWith("_n") || n.Contains("_b_moon") || n.Contains("_b_star") ? true : n.EndsWith("_d") || n.Contains("_b_sun") ? false : null;

@@ -42,7 +42,7 @@ public sealed class Mdp
             uint t = m.Flag & 0xF; int st = Stride(t);
             bool rgba = t is 4 or 0xC or 0xD, small = t >= 9;
             int nrm = st - (small ? 10 : 12), col = nrm - 4, uv = rgba ? col - 4 : nrm - 4;
-            var mode = (Draw)(m.Flag & 0x370); int nw = t switch { 1 or 9 or 0xD => 2, 2 or 0xA => 4, 3 or 0xB => 8, _ => 0 }, pal = r.I32(o + 20), np = nw > 0 && pal > 0 && pal + 12 <= data.Length ? r.U16(pal + 2) : 0; bool skin = np > 0 && nb > 1; var W = Array.Empty<(uint, Vector4)>();
+            var mode = (Draw)(m.Flag & 0x3F0); int nw = t switch { 1 or 9 or 0xD => 2, 2 or 0xA => 4, 3 or 0xB => 8, _ => 0 }, pal = r.I32(o + 20), np = nw > 0 && pal > 0 && pal + 12 <= data.Length ? r.U16(pal + 2) : 0; bool skin = np > 0 && nb > 1; var W = Array.Empty<(uint, Vector4)>();
             for (int s = 0; s < m.Strips; s++, order++)
             {
                 int q = m.StripOff + 12 * s, n = r.U16(q + 2), vo = r.I32(q + 4), mat = r.I32(q + 8);

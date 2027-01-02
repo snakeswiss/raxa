@@ -13,7 +13,7 @@ public static class Export
 {
     public sealed class Options { public bool Models = true, Collision, Zones, Places, Props; }
 
-    internal static string MatName(uint tex, Draw m) { var s = "x" + tex.ToString("x6"); if ((m & Draw.Decal) != 0) s += "+decal"; if ((m & Draw.Cutout) != 0) s += "+cut"; if ((m & Draw.Unlit) != 0) s += "+unlit"; if ((m & Draw.OneSide) != 0) s += "+one"; if ((m & Draw.Late) != 0) s += "+late"; return s; }
+    internal static string MatName(uint tex, Draw m) { var s = "x" + tex.ToString("x6"); if ((m & Draw.Decal) != 0) s += "+decal"; if ((m & Draw.Cutout) != 0) s += "+cut"; if ((m & Draw.Unlit) != 0) s += "+unlit"; if ((m & Draw.OneSide) != 0) s += "+one"; if ((m & Draw.Late) != 0) s += "+late"; if ((m & Draw.Clear) != 0) s += "+clear"; return s; }
     sealed record Prim(string Mat, uint Tex, Draw Mode, List<int> Tris);
     static List<Prim> Prims(Soup s) => Enumerable.Range(0, s.Count).GroupBy(t => (s.Tex[t], s.Mode[t])).Select(g => new Prim(MatName(g.Key.Item1, g.Key.Item2), g.Key.Item1, g.Key.Item2, [.. g])).ToList();
 

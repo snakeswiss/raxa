@@ -16,7 +16,7 @@ public sealed class DiscModels
     {
         var o = new DiscModels();
         if (d.Read(Disc.StageDir + "r_main01/_zar") is { } z) foreach (var m in Zar.Read(z, out _)) { stop.ThrowIfCancellationRequested(); if (m.Name == "resident.dar") foreach (var x in Dar.Read(m.Data, out _)) o.Take(x); else if (m.Name == "resident.qar") foreach (var x in Qar.Read(m.Data)) o.Take(x); }
-        if (d.Read("psp_game/usrdir/slot.dat") is { } b) { stop.ThrowIfCancellationRequested(); o.Slots(b, [.. Arms.Models, Player, .. Stars.Models]); if (d.Game == 2) o.Stages[Stars.People] = Stars.Bodies(o); }
+        if (d.Read("psp_game/usrdir/slot.dat") is { } b) { stop.ThrowIfCancellationRequested(); o.Slots(b, [.. Arms.Models, Player, .. Stars.Models, .. Inmate.Models]); if (d.Game == 2) o.Stages[Stars.People] = Stars.Bodies(o); }
         foreach (var n in Arsenal.Stages(d.Game).Append(Arsenal.FrogStage(d.Game)))
         {
             stop.ThrowIfCancellationRequested(); if (d.Open(n) is not { } st) continue; st = o.Stages[n] = Arsenal.Part(st); if (n == Arsenal.FrogStage(d.Game)) { foreach (var (f, b2) in st.All()) if (f.StartsWith("kerotan.")) o.Take(new(f, b2)); o.Stages[n] = Stage.From(n, st.All().Where(f => f.name.StartsWith("kerotan."))); continue; } foreach (var (f, b2) in st.All()) if (!f.EndsWith(".mtar")) o.Take(new(f, b2));
@@ -78,6 +78,7 @@ public sealed class Cast
     }
 
     public Figure? Of(GuardObj g) => g.Star is { Body.Length: > 0 } s && Stars.All.FirstOrDefault(x => x.Key == s.Body) is { Key: not null } who && Man(who.Key, 0, "enemy", g.Weapon == Stars.Pistol ? who.Arm : Arms.Item(g.Weapon), body: who.Near) is { } him ? him : Troops.Model(_game, g.Unit) is { Length: > 0 } m ? Man(m + "_def", g.Look, g.Weapon == 0 ? "researcher" : "enemy", Arms.Item(g.Weapon), shield: g.Weapon == Arsenal.WithShield) : null;
+    public Figure? Of(Inmate? w) => w is { Near: not 0 } ? Man("inmate" + w.Id, w.Look, "researcher", 0, body: w.Near) : null;
     public Figure? Player => Man("sna_def", 0, "snake", 0);
 
     public Figure? Of(ThingObj t) => t.Kind switch

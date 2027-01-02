@@ -276,7 +276,7 @@ bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True)
     unsafe void Material(Assimp ai, Silk.NET.Assimp.Scene* s, Material* m, PictureFinder find, Dictionary<string, string>? wanted, GltfPictures.Entry? gltf, int index, out uint code, out Draw mode, out string name, out float alpha)
     {
         AssimpString n = default; ai.GetMaterialString(m, Assimp.MaterialNameBase, 0, 0, ref n); name = n.AsString; mode = Draw.Solid; alpha = 1; int plus = name.IndexOf('+');
-        if (plus >= 0) { var f = name[plus..]; if (f.Contains("+decal")) mode |= Draw.Decal; if (f.Contains("+cut")) mode |= Draw.Cutout; if (f.Contains("+unlit")) mode |= Draw.Unlit; if (f.Contains("+one")) mode |= Draw.OneSide; if (f.Contains("+late")) mode |= Draw.Late; }
+        if (plus >= 0) { var f = name[plus..]; if (f.Contains("+decal")) mode |= Draw.Decal; if (f.Contains("+cut")) mode |= Draw.Cutout; if (f.Contains("+unlit")) mode |= Draw.Unlit; if (f.Contains("+one")) mode |= Draw.OneSide; if (f.Contains("+late")) mode |= Draw.Late; if (f.Contains("+clear")) mode |= Draw.Clear; }
         Picture? p = null; string pn = plus > 0 ? name[..plus] : name; bool coded = HasCode(name, out _); string? lost = null;
         void Take(string file, bool note) { var hit = find.Find(file); if (hit == null) { if (note) lost = PictureFinder.Last(file); return; } p = PictureFile.Read(hit.Read(), Path.GetFileNameWithoutExtension(hit.Name)); if (plus < 0 && !coded) pn = Path.GetFileNameWithoutExtension(hit.Name); lost = null; }
         foreach (var kind in new[] { TextureType.Diffuse, TextureType.BaseColor, TextureType.Emissive })

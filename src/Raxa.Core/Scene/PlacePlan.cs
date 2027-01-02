@@ -41,6 +41,6 @@ public static class SkyDome
     public static Soup Make(uint tex, double radius = 90000, int sides = 16, int rings = 5)
     {
         var s = new Soup(); Vector3 P(int i, int j) { double a = 2 * Math.PI * i / sides, b = Math.PI / 2 * j / rings; return new((float)(Math.Sin(a) * Math.Cos(b) * radius), (float)(Math.Sin(b) * radius * .6), (float)(Math.Cos(a) * Math.Cos(b) * radius)); } Vector2 U(int i, int j) => new(2f * i / sides, .98f - .96f * j / rings);
-        for (int j = 0; j < rings; j++) for (int i = 0; i < sides; i++) foreach (var t3 in new[] { new[] { (i, j), (i + 1, j + 1), (i + 1, j) }, [(i, j), (i, j + 1), (i + 1, j + 1)] }) { if (j == rings - 1 && t3[1] == (i, j + 1)) continue; int t = s.Add(tex, Draw.Unlit, 0); for (int k = 0; k < 3; k++) { var (a, b) = t3[k]; var p = P(a, b); s.Corner(t, k, p, -Vector3.Normalize(p), U(a, b), 255, Vector3.One); } } s.Orient(); return s;
+        for (int j = 0; j < rings; j++) for (int i = 0; i < sides; i++) foreach (var t3 in new[] { new[] { (i, j), (i + 1, j + 1), (i + 1, j) }, [(i, j), (i, j + 1), (i + 1, j + 1)] }) { if (j == rings - 1 && t3[1] == (i, j + 1)) continue; int t = s.Add(tex, Draw.Unlit | Draw.Clear, 0); for (int k = 0; k < 3; k++) { var (a, b) = t3[k]; var p = P(a, b); s.Corner(t, k, p, -Vector3.Normalize(p), U(a, b), 255, Vector3.One); } } s.Orient(); return s;
     }
 }

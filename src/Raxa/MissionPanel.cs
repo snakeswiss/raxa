@@ -71,7 +71,7 @@ sealed partial class App
     void Captive()
     {
         var d = Doc!; var m = d.Mission!; var who = d.All<ThingObj>().FirstOrDefault(t => t.Kind == ThingKind.Prisoner); var l = Inmate.All.ToList(); int i = l.FindIndex(x => x.Id == m.Captive) + 1;
-        if (W.Combo(L("The prisoner is"), ref i, [L("drawn by the game"), .. l.Select(x => L(x.Name))])) { int id = i == 0 ? -1 : l[i - 1].Id; Edit(L("Prisoner"), () => { d.Mission = d.Mission! with { Captive = id }; d.Dirty |= Part.Script; }); }
+        if (W.Combo(L("The prisoner is"), ref i, [L("drawn by the game"), .. l.Select(x => x.Title)])) { int id = i == 0 ? -1 : l[i - 1].Id; Edit(L("Prisoner"), () => { d.Mission = d.Mission! with { Captive = id }; d.Dirty |= Part.Script; }); }
         if (who != null) { if (!Sel.Has(who.Id) && W.Btn(L("Show the prisoner"), false, -1, L("Shows it: move it with the arrows."))) { Sel.Set(who.Id); FrameSel(); UseTool(Tool.Move); } }
         else { W.Hint(L("He stands on no place of this map yet.")); if (W.Btn(L("Place the prisoner"), true, -1, L("Click where he waits"), true, _tool == Tool.Gear && _gear?.Kind == ThingKind.Prisoner)) { _gear = m.Gears.Find(g => g.Kind == ThingKind.Prisoner); Go(Step.Spawns); UseTool(Tool.Gear); } }
     }

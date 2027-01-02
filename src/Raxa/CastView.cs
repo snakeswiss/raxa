@@ -39,7 +39,7 @@ sealed partial class App
     }
 
     /// <summary>The model that an item is shown with, null = marks only.</summary>
-    Figure? FigureOf(Item i) => TheCast() is { } c ? i switch { GuardObj g => c.Of(g), ThingObj t => c.Of(t), PlaceObj p when p.P.Name != 0 && p.P.Name == Doc!.Mission?.Start => c.Player, _ => null } : null;
+    Figure? FigureOf(Item i) => TheCast() is { } c ? i switch { GuardObj g => c.Of(g), ThingObj { Kind: ThingKind.Prisoner } => c.Of(Inmate.Of(Doc!.Mission?.Captive ?? -1)), ThingObj t => c.Of(t), PlaceObj p when p.P.Name != 0 && p.P.Name == Doc!.Mission?.Start => c.Player, _ => null } : null;
 
     /// <summary>Stands everybody on his place for this frame.</summary>
     void PlayCast(float dt)

@@ -59,6 +59,8 @@ public sealed class MeshObj : Item
     public bool Behind;
     /// <summary>Light file that the script gives it (code of its name), 0 = the one of the level.</summary>
     public uint Lamp;
+    /// <summary>A light file of its own that goes along with the model, null = none.</summary>
+    public byte[]? Glow;
     /// <summary>The level as it is in the file.</summary>
     public bool Original;
     /// <summary>A thing that the program makes: its statement, the named place it stands on (0 = numbers) and where it was read.</summary>

@@ -11,6 +11,7 @@ public enum Draw : uint
     Late = 0x10,      // drawn after the characters, does not write depth (light cones)
     OneSide = 0x20,   // left out when seen from behind; without it both sides are drawn
     Unlit = 0x40,
+    Clear = 0x80,     // the fog leaves it alone: sky, sun, hills far away
     Decal = 0x100,    // lies on another face
     Cutout = 0x200,   // picture with holes or soft edges
 }
