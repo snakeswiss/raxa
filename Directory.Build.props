@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <Version>7.5.0</Version>
+    <Version>7.6.0</Version>
     <Authors>RedCode Interactive</Authors>
     <Product>RAXA</Product>
     <Copyright>Copyright (c) 2026 RedCode Interactive</Copyright>

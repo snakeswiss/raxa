@@ -94,13 +94,20 @@ First person zones (ducts), indoor zones, water, deadly falls and more. Pull the
 
 ### 7. Light and sky
 
-Time of day, sun, ambient light, fog, lamps with a beam. The sky can be one picture of your own; it can turn, with its own axis and speed.
+**Day** or **Night** puts a sky of the game round your map in one click: dome, sun or moon and stars, hills far away, and the light and fog that go with them. **All skies of the game** shows every one of them; they come from your own disc. Sun, ambient light, fog and lamps with a beam can be changed by hand.
+
+The sky can also be one picture of your own; it can turn, with its own axis and speed.
 
 ![light](docs/images/light.jpg)
 
 ### 8. Effects and script
 
-Snow, rain, dust in the air, breath in the cold, moving pictures, doors and vehicles. Snow and rain fall around the player in front of the camera, in the first person view too, and stop under a roof; they work on every base. Moving pictures need a base of the `n06kai` kind. Dust can be switched on and off; indoor zones switch it off while a player is inside. If you know the script language you can open the whole script here too, with help for the commands. If you do not, you never have to.
+Snow, rain, dust in the air, breath in the cold, moving pictures, doors and vehicles. Snow and rain fall around the player in front of the camera, in the first person view too, and stop under a roof. A few base stages cannot move things with the player, `n13` and `n21` to `n24` for example: RAXA says so and you choose another one. Moving pictures need a base of the `n06kai` kind. Dust can be switched on and off; indoor zones switch it off while a player is inside. If you know the script language you can open the whole script here too, with help for the commands. If you do not, you never have to.
+
+- **Mist on the floor** drifts like in the fight against Python and swirls round the legs of whoever walks through it. Colour, thickness, height and drift are yours.
+- **Colour over the picture** is a filter like in a film, from a cold blue to an old film. The view of RAXA shows it as the game does.
+
+![day, night, mist on the floor and a warm filter in the game](docs/images/game_sky.jpg)
 
 Explosive barrels work in a match too: whoever shoots one hurts everybody beside it, and every player sees the same. In a versus map they need SOVIET PATROL BASE (`n02kai`, in Portable Ops `n02`) as the base stage.
 
@@ -136,8 +143,11 @@ Everybody and everything is in the row below. Choose somebody, give him a weapon
 - **Explosive barrels**: they blow up when they are shot and set the place on fire.
 - **Items with choices**: up to six things for one place. The game draws one of them every time the stage begins.
 - **Kerotans**: shoot one and he leaves an item.
+- **A prisoner** in the kind of mission **Rescue the prisoner**: choose who he is from the portraits, unique people and ordinary soldiers, and click where he waits. Needs an Infinity stage as the base.
 - **Start, delivery truck and goal.**
 - **Rules:** reach the goal, stay unseen, everybody out, hold out, in time and so on, with the time on the clock.
+
+![prisoner](docs/images/prisoner.jpg)
 
 ### Bosses
 

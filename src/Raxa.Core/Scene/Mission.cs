@@ -71,7 +71,7 @@ public sealed class ThingObj : Item
     public override double? Yaw { get => Turns ? Way : null; set { if (Turns) Way = Wrap(value ?? 0); } }
     public override void Move(V3 d) { if (!Free) return; Pos += d; if (Field is { } f) Field = [f[0] + d.X, f[1] + d.Z, f[2] + d.X, f[3] + d.Z]; }
     public override void Turn(V3 pivot, double deg) { if (Free) Pos = pivot + Spin(Pos - pivot, deg); if (Turns) Way = Wrap(Way + deg); }
-    public override Box Bounds() => new(Pos - new V3(400, 0, 400), Pos + new V3(400, 1200, 400));
+    public override Box Bounds() => new(Pos - new V3(400, 0, 400), Pos + new V3(400, Kind is ThingKind.Start or ThingKind.Boss or ThingKind.Prisoner ? 1900 : 1200, 400));
 }
 
 /// <summary>The single player side of a stage: soldiers, routes, player start, truck and the things the script makes.</summary>

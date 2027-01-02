@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.6.0
+
+- Day or night in one click: the skies of the game from your own disc, with sun, moon and stars, the hills behind, and the light and fog that go with them
+- Mist on the floor that drifts and swirls round the legs, with its own colour, thickness, height and drift
+- A colour filter over the whole picture, shown in the view as in the game
+- Rescue missions: the prisoner is chosen from portraits and placed on the map
+- People and things are drawn better: pictures of odd sizes were read with their filling, which put a brown band over the eyes of the scientist and shifted badges, glasses and parts of maps; the light no longer burns out white cloth. Projects of older versions are corrected when they are opened
+- Suns, moons and lamp glows add their light as in the game; the fog leaves skies alone, also a sky made from your own picture
+- Snow, rain and breath used places in the memory of the script that some Infinity stages need themselves
+- RAXA tells when a base stage cannot show snow, rain, breath, mist, objects or a sky
+
 ## 7.5.0
 
 - The bosses of the game on any map: Python, Null, Gene, Cunningham and Metal Gear. RAXA finds the most open ground, makes the way of the boss from the collision and puts the player and the things of the fight around it. How far he goes, his stops, other floors and the field of Metal Gear can be changed, and every stop can be moved by hand

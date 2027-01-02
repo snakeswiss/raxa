@@ -58,8 +58,15 @@ public static partial class SkyBank
         int k = 0; foreach (var p in s.Parts)
         {
             k++; if (!hills && IsHill(p)) continue; var q = (MeshObj)p.Copy(); q.Id = 0; q.Mesh = p.Mesh.Clone(); for (int i = 0; i < q.Mesh.Count; i++) if (codes.TryGetValue(q.Mesh.Tex[i], out var n)) q.Mesh.Tex[i] = n;
-            q.Hidden = false; q.Record = -1; q.Original = false; q.Lamp = 0; q.Key = null; q.Seat = 0; q.Model = $"sky_{s.Id}_{k}"; q.Pos = at + (p.Pos - from) * (float)more; q.Scale = p.Scale * (float)more; q.Touch(); d.Add(q); if (p == dome) first = q;
+            q.Hidden = false; q.Record = -1; q.Original = false; q.Lamp = 0; q.Key = null; q.Seat = 0; q.Model = $"sky_{s.Id}_{k}"; q.Pos = at + (p.Pos - from) * (float)more; q.Scale = p.Scale * (float)more; if (IsHill(p) && !box.IsEmpty) { var mt = q.Matrix; double free = Math.Sqrt(box.Size.X * box.Size.X + box.Size.Z * box.Size.Z) / 2 + 2000; var m = q.Mesh; q.Mesh = m.Where(t => Near(Vector3.Transform(m.P[3 * t], mt) - at, Vector3.Transform(m.P[3 * t + 1], mt) - at, Vector3.Transform(m.P[3 * t + 2], mt) - at) > free); if (q.Mesh.Count == 0) continue; } q.Touch(); d.Add(q); if (p == dome) first = q;
         }
         double end = (reach + Math.Abs(b.Size.Y)) * more; if (light) { d.Sun = new LightSet { SunDir = s.Sun.SunDir, Sun = [.. s.Sun.Sun], Ambient = [.. s.Sun.Ambient] }; d.Look = s.Look with { Far = Math.Max(s.Look.Far, end) }; d.Dirty |= Part.Light; } else d.Look = d.Look with { Far = Math.Max(d.Look.Far, end) }; d.Dirty |= Part.Look | Part.Script; return first;
+    }
+
+    /// <summary>How near a triangle comes to the middle, seen from above: hills must not stand in the map.</summary>
+    static double Near(Vector3 a, Vector3 b, Vector3 c)
+    {
+        static double Side(Vector3 p, Vector3 q) => (double)p.X * q.Z - (double)p.Z * q.X; double x = Side(a, b), y = Side(b, c), z = Side(c, a); if (x >= 0 && y >= 0 && z >= 0 || x <= 0 && y <= 0 && z <= 0) return 0;
+        static double Edge(Vector3 p, Vector3 q) { double dx = q.X - p.X, dz = q.Z - p.Z, l = dx * dx + dz * dz, t = l > 0 ? Math.Clamp(-(p.X * dx + p.Z * dz) / l, 0, 1) : 0; return Math.Sqrt((p.X + t * dx) * (p.X + t * dx) + (p.Z + t * dz) * (p.Z + t * dz)); } return Math.Min(Edge(a, b), Math.Min(Edge(b, c), Edge(c, a)));
     }
 }
