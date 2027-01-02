@@ -52,4 +52,11 @@ sealed partial class App
         if (!wall && size.Y > 1400) { half = (float)size.Y * .36f; c = new V3(c.X, box.Hi.Y - half * .93, c.Z); wide = 0; } var cam = new Camera { Flat = true, Focus = c.F, Dist = Math.Max(half, wide) / MathF.Tan(55 * MathF.PI / 360), Yaw = turn, Pitch = wall ? 18 : 4, W = x, H = y };
         t.Begin(); Scene.Portrait(a, cam); t.End(); return t.Tex;
     }
+
+    /// <summary>For a test: everybody of the palette, face and whole body, into a folder.</summary>
+    public void Heads(string dir)
+    {
+        System.IO.Directory.CreateDirectory(dir); var cast = TheCast(); if (cast == null) return; int game = GameOf(Doc!.Base); var l = new List<(string, Figure?)> { ("player", cast.Player) }; foreach (int u in Arsenal.Units(game)) for (int k = 0; k < 3; k++) l.Add(($"u{u}_{k}", cast.Of(new GuardObj { Unit = u, Look = k })));
+        using var t = new Target(8); t.Size(480, 480); foreach (var (n, f) in l) if (f != null) { var a = f.Make(); a.Pose(f.Idle, 0); float top = a.P.Max(p => p.Y); foreach (var (w, half, y) in new[] { ("f", 190f, top - 170), ("b", 950f, top - 900) }) { var head = a.P.Where(p => p.Y > top - 250).ToList(); var c = new Vector3(head.Average(p => p.X), y, head.Average(p => p.Z)); t.Begin(); Scene.Portrait(a, new Camera { Flat = true, Focus = c, Dist = half / MathF.Tan(55 * MathF.PI / 360), Yaw = 20, Pitch = 4, W = 480, H = 480 }); t.End(); System.IO.File.WriteAllBytes($"{dir}/{n}_{w}.png", Core.Exchange.PictureFile.Png(t.Read())); } }
+    }
 }

@@ -33,7 +33,7 @@ sealed class Scene3D
     public bool Busy => _g.Values.Any(g => g.Job != null);
 
     const string Vs = "layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 u; layout(location=3) in vec4 c; uniform mat4 m, vp; uniform vec3 eye; out vec3 N; out vec2 U; out vec4 C; out float D; void main(){ vec4 w=m*vec4(p,1); N=mat3(m)*n; U=u; C=c; D=distance(w.xyz,eye); gl_Position=vp*w; }";
-    const string Fs = "in vec3 N; in vec2 U; in vec4 C; in float D; uniform sampler2D t; uniform int shade, lit, cut; uniform vec4 fog; uniform vec2 fr, fl; uniform vec4 tint; uniform vec3 sd, sc, sa; out vec4 o; void main(){ vec4 x=texture(t,U); float a=x.a*C.a; if(cut==1&&a<0.03) discard; vec3 n=normalize(N+vec3(1e-6)); float h=0.62+0.26*n.y+0.12*n.x-0.06*n.z; vec3 r; if(shade==0) r=lit==1?min(x.rgb*C.rgb*1.992,1.0):lit==2?min(x.rgb*(sa+sc*max(0.0,-dot(n,sd)))*1.992,1.0):x.rgb*h; else if(shade==1) r=x.rgb*(0.35+0.75*h); else { r=vec3(0.66,0.65,0.62)*h; a=cut==1?max(a,0.35):C.a; } if(fog.a>0.0){ float k=mix(fl.x,fl.y,clamp((D-fr.x)/max(fr.y-fr.x,1.0),0.0,1.0)); r=mix(r,fog.rgb,k); } r=mix(r,tint.rgb,tint.a); o=vec4(r,cut==2||cut==1?a:1.0); }";
+    const string Fs = "in vec3 N; in vec2 U; in vec4 C; in float D; uniform sampler2D t; uniform int shade, lit, cut; uniform vec4 fog; uniform vec2 fr, fl; uniform vec4 tint; uniform vec3 sd, sc, sa; out vec4 o; vec3 soft(vec3 c){ return mix(c,0.7+0.3*(1.0-exp((0.7-c)/0.3)),step(0.7,c)); } void main(){ vec4 x=texture(t,U); float a=x.a*C.a; if(cut==1&&a<0.03) discard; vec3 n=normalize(N+vec3(1e-6)); float h=0.62+0.26*n.y+0.12*n.x-0.06*n.z; vec3 r; if(shade==0) r=lit==1?min(x.rgb*C.rgb*1.992,1.0):lit==2?min(x.rgb*(sa+sc*max(0.0,-dot(n,sd)))*1.992,1.0):lit==3?soft(x.rgb*(sa*(0.85+0.3*n.y)+sc*max(0.0,-dot(n,sd)))*1.992):x.rgb*h; else if(shade==1) r=x.rgb*(0.35+0.75*h); else { r=vec3(0.66,0.65,0.62)*h; a=cut==1?max(a,0.35):C.a; } if(fog.a>0.0){ float k=mix(fl.x,fl.y,clamp((D-fr.x)/max(fr.y-fr.x,1.0),0.0,1.0)); r=mix(r,fog.rgb,k); } r=mix(r,tint.rgb,tint.a); o=vec4(r,cut==2||cut==1?a:1.0); }";
 
     int Texture(MapDoc d, uint code)
     {
@@ -69,16 +69,18 @@ sealed class Scene3D
     }
 
     /// <summary>Men, dogs and things in the light that the game gives them.</summary>
+    /// <summary>Light for the small portraits: bright cloth keeps its folds.</summary>
+    bool _studio;
     void Cast(int pass, ViewSet v, Look look)
     {
-        if (Actors.Count == 0) return; _sh!.Set("lit", 2); _sh.Set("sd", look.SoldierDir.LengthSquared() > 0 ? Vector3.Normalize(look.SoldierDir) : -Vector3.UnitY); _sh.Set("sc", look.SoldierSun / 255); _sh.Set("sa", look.SoldierAmbient / 255); GL.VertexAttrib4(3, 1f, 1f, 1f, 1f); GL.FrontFace(FrontFaceDirection.Ccw); GL.Disable(EnableCap.PolygonOffsetFill);
+        if (Actors.Count == 0) return; _sh!.Set("lit", _studio ? 3 : 2); _sh.Set("sd", look.SoldierDir.LengthSquared() > 0 ? Vector3.Normalize(look.SoldierDir) : -Vector3.UnitY); _sh.Set("sc", look.SoldierSun / 255); _sh.Set("sa", look.SoldierAmbient / 255); GL.VertexAttrib4(3, 1f, 1f, 1f, 1f); GL.FrontFace(FrontFaceDirection.Ccw); GL.Disable(EnableCap.PolygonOffsetFill);
         foreach (var (a, at, on, moved) in Actors)
         {
             var g = Buffer(a, moved && pass == 1); GL.BindVertexArray(g.Vao); _sh.Set("m", at); _sh.Set("tint", new Vector4(1, .45f, .15f, on ? .22f : 0));
             foreach (var (tex, mode, from, n) in g.B)
             {
                 int rank = (mode & Mode.Late) != 0 ? 4 : (mode & Mode.Decal) != 0 ? 3 : (mode & Mode.Cutout) != 0 ? 2 : 1; if (rank != pass) continue; _sh.Set("cut", rank == 1 ? 0 : rank == 2 ? 1 : 2); GL.DepthMask(rank < 3); if (v.OneSide && (mode & (Mode.Cutout | Mode.OneSide)) != Mode.Cutout) GL.Enable(EnableCap.CullFace); else GL.Disable(EnableCap.CullFace);
-                int t = _white; if (v.Shade != Shade.Plain && a.Figure.Pictures.TryGetValue(tex, out var p) && !_pics.TryGetValue(p, out t)) _pics[p] = t = Tex.Make(p, true, true); GL.BindTexture(TextureTarget.Texture2D, t); GL.DrawArrays(PrimitiveType.Triangles, from, n);
+                int t = _white; if (v.Shade != Shade.Plain && a.Figure.Pictures.TryGetValue(tex, out var p) && !_pics.TryGetValue(p, out t)) _pics[p] = t = Tex.Make(p, true, p.Tiles); GL.BindTexture(TextureTarget.Texture2D, t); GL.DrawArrays(PrimitiveType.Triangles, from, n);
             }
         }
     }
@@ -116,7 +118,7 @@ sealed class Scene3D
     public void Portrait(Figure.Actor a, Camera cam)
     {
         if (_sh == null) Init(); GL.ClearColor(0, 0, 0, 0); GL.DepthMask(true); GL.Disable(EnableCap.ScissorTest); GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit); GL.Enable(EnableCap.DepthTest); GL.DepthFunc(DepthFunction.Lequal); GL.Enable(EnableCap.Blend); GL.BlendFuncSeparate(BlendingFactorSrc.SrcAlpha, BlendingFactorDest.OneMinusSrcAlpha, BlendingFactorSrc.One, BlendingFactorDest.OneMinusSrcAlpha); GL.CullFace(TriangleFace.Back);
-        _sh!.Use(); _sh.Set("vp", cam.ViewProj); _sh.Set("eye", cam.Eye); _sh.Set("t", 0); _sh.Set("shade", 0); _sh.Set("fog", Vector4.Zero); GL.ActiveTexture(TextureUnit.Texture0); var had = Actors.ToList(); Actors.Clear(); Actors.Add((a, Matrix4x4.Identity, false, true)); var v = new ViewSet(); var look = new Look { SoldierDir = Vector3.Normalize(new Vector3(-.5f, -1, -.8f)), SoldierSun = new(150), SoldierAmbient = new(150) }; for (int pass = 1; pass < 5; pass++) Cast(pass, v, look); Actors.Clear(); Actors.AddRange(had);
+        _sh!.Use(); _sh.Set("vp", cam.ViewProj); _sh.Set("eye", cam.Eye); _sh.Set("t", 0); _sh.Set("shade", 0); _sh.Set("fog", Vector4.Zero); GL.ActiveTexture(TextureUnit.Texture0); var had = Actors.ToList(); Actors.Clear(); Actors.Add((a, Matrix4x4.Identity, false, true)); var v = new ViewSet(); var look = new Look { SoldierDir = Vector3.Normalize(new Vector3(.1f, -.55f, -1)), SoldierSun = new(128, 124, 116), SoldierAmbient = new(118, 121, 128) }; _studio = true; for (int pass = 1; pass < 5; pass++) Cast(pass, v, look); _studio = false; Actors.Clear(); Actors.AddRange(had);
         GL.DepthMask(true); GL.Disable(EnableCap.CullFace); GL.Disable(EnableCap.DepthTest); if (_a.Remove(a, out var x)) { GL.DeleteVertexArray(x.Vao); GL.DeleteBuffer(x.Vb); GL.DeleteBuffer(x.Sb); }
     }
 

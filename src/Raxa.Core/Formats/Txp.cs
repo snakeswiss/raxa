@@ -23,10 +23,14 @@ public static class Txp
             int f = fo + 0x30 * i; uint type = r.U32(f), code = r.U32(f + 4) & 0xFFFFFF; int te = r.I32(f + 20);
             if (te < to || te >= to + 16 * nt) continue;
             if (!pics.TryGetValue(te, out var p)) { try { p = Decode(r, te); } catch (Exception e) when (e is FormatException or InvalidDataException) { p = null; } pics[te] = p; }
-            if (p != null) o[code] = new Picture(p.W, p.H, p.Rgba) { Tiles = (type & 2) != 0 };
+            if (p == null) continue;
+            // the record names the part that is in use: pictures of odd sizes are filled up
+            int w = r.U16(f + 12), h = r.U16(f + 14); if (w <= 0 || h <= 0 || w > p.W || h > p.H) (w, h) = (p.W, p.H); o[code] = new Picture(w, h, w == p.W && h == p.H ? p.Rgba : Part(p, w, h)) { Tiles = (type & 2) != 0 };
         }
         return o;
     }
+
+    static byte[] Part(Picture p, int w, int h) { var o = new byte[4 * w * h]; for (int y = 0; y < h; y++) Buffer.BlockCopy(p.Rgba, 4 * y * p.W, o, 4 * y * w, 4 * w); return o; }
 
     static Picture Decode(Bin r, int e)
     {
