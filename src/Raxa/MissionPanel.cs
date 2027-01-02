@@ -48,11 +48,12 @@ sealed partial class App
         if (m.Cases.Count > 0)
         {
             W.Head(L("Cases of the script")); W.Hint(L("A stage can serve several missions. Values of the saved game decide which one: choose them to see what the script does then."));
-            foreach (var (k, v) in m.Cases.OrderByDescending(c => c.Value.Length).Take(8)) { var all = v.Append(0).Distinct().Order().ToList(); int i = Math.Max(0, all.IndexOf(d.Cases.GetValueOrDefault(k))); if (W.Combo(CaseTitle(k), ref i, all.ConvertAll(x => x.ToString()))) { int val = all[i]; ReadCases(k, val); } }
+            foreach (var (k, v) in m.Cases.OrderByDescending(c => c.Value.Length).Take(8).OrderBy(c => CaseTitle(c.Key) != L("Difficulty"))) { if (!_allCases && CaseTitle(k) != L("Difficulty")) continue; var all = v.Append(0).Distinct().Order().ToList(); int i = Math.Max(0, all.IndexOf(d.Cases.GetValueOrDefault(k))); if (W.Combo(CaseTitle(k), ref i, all.ConvertAll(x => x.ToString()))) { int val = all[i]; ReadCases(k, val); } }
+            W.Check(L("Show every value of the saved game"), ref _allCases, L("With the names they have in the script"));
         }
         W.Head(L("How it works")); W.Hint(L("Player start and truck: choose them in the list and move them. The delivery truck brings the men that the player drags to it. Allies wait in cardboard boxes at the player start, the game sees to that itself. The goal of the mission comes from the script of the base stage: training stages end when every soldier is out, Infinity missions follow their own orders. The script window shows every line."));
     }
-    const int MaxSoldiers = Mission.MaxSoldiers;
+    bool _allCases; const int MaxSoldiers = Mission.MaxSoldiers;
     static string CaseTitle(long k) => GclRun.KeyName(k) switch { "game_050" => L("Difficulty"), var n => n };
 
     /// <summary>Reads the stage again with another value of the saved game. What was changed stays only when nothing depends on it.</summary>

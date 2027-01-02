@@ -28,6 +28,12 @@ sealed partial class App
         W.Hint(L("It lies at one height: floors that are higher or lower stay free of it."));
     }
 
+    // text: "Cold"
+    // text: "Warm"
+    // text: "Green"
+    // text: "Old film"
+    // text: "Grey"
+    // text: "Dark"
     static readonly (string name, byte r, byte g, byte b, int a)[] Tints = [("Cold", 30, 60, 120, 18), ("Warm", 150, 90, 30, 16), ("Green", 20, 110, 40, 20), ("Old film", 110, 84, 50, 30), ("Grey", 100, 100, 100, 28), ("Dark", 0, 0, 0, 35)];
     void TintPanel()
     {
