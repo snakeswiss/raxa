@@ -161,6 +161,8 @@ public sealed class Picture(int w, int h, byte[] rgba)
     public byte[] Rgba = rgba;
     /// <summary>False: the picture must not repeat outside 0..1.</summary>
     public bool Tiles = true;
+    /// <summary>It adds its light to what is behind it: a sun, a moon, a lamp's glow.</summary>
+    public bool Adds;
     /// <summary>A readable name when one is known.</summary>
     public string? Name;
 
@@ -186,6 +188,6 @@ public sealed class Picture(int w, int h, byte[] rgba)
                 if (a > 0) { o[j] = (byte)Math.Round(r / a); o[j + 1] = (byte)Math.Round(g / a); o[j + 2] = (byte)Math.Round(b / a); }
                 o[j + 3] = (byte)Math.Round(w > 0 ? a / w : 0);
             }
-        return new(nw, nh, o) { Tiles = Tiles, Name = Name };
+        return new(nw, nh, o) { Tiles = Tiles, Adds = Adds, Name = Name };
     }
 }

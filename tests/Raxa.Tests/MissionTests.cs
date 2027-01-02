@@ -40,4 +40,19 @@ public class MissionTests
     [InlineData("Été \u30de\u30c3\u30d7 1", "T  1")]
     [InlineData("a very long name that no line of the game has room for", "A VERY LONG NAME THAT NO LINE")]
     public void TitlesFitTheGame(string from, string to) => Assert.Equal(to, Course.Title(from));
+
+    /// <summary>A colour over the picture comes and goes without a trace, and the fades of the stage switch it off.</summary>
+    [Fact]
+    public void Filter()
+    {
+        var g = Blank(); Gcl.Apply(g, "main {\n    command h6e568b hc7afc0 -l h123456\n    $stage_714_int = ($stage_720_int * 2)\n    command hea6667 -s 0 0 0 255 -c 0 0 0 0 -t 10 -f 4\n    command hea6667 -c 0 0 0 255 -t 10 -f 4\n}\n"); g = new Gcx(g.Write()); var before = g.ToText(); Assert.Null(Effects.ReadTint(g));
+        var t = new Tint { R = 30, G = 60, B = 120, Amount = 25 }; Effects.SetTint(g, t); g = new Gcx(g.Write()); Assert.Equal(t, Effects.ReadTint(g)); var text = Gcl.Write(g); Assert.Contains("$stage_1020_int = 1", text); Assert.Contains("$stage_714_int", text);
+        Effects.SetTint(g, t with { Amount = 50 }); Assert.Equal(50, Effects.ReadTint(g)!.Amount); Effects.SetTint(g, null); Assert.Equal(before, new Gcx(g.Write()).ToText());
+    }
+
+    [Fact]
+    public void Prisoners() { Assert.Equal(Inmate.All.Count, Inmate.All.Select(x => x.Id).Distinct().Count()); Assert.Equal(Inmate.All.Count, Inmate.All.Select(x => x.Title).Distinct().Count()); Assert.All(Inmate.All, x => Assert.NotEqual(0u, x.Near)); }
+
+    [Fact]
+    public void WhatTheModulesKnow() { Assert.True(Bases.Moves(2, "n01kai")); Assert.False(Bases.Moves(2, "n13kai")); Assert.False(Bases.Moves(2, "trneko0701")); Assert.True(Bases.Moves(2, "trneko0101")); Assert.False(Bases.Places(2, "n21")); Assert.True(Bases.Places(2, "n13")); Assert.True(Bases.Moves(1, "n01")); }
 }

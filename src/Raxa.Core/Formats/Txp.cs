@@ -25,7 +25,7 @@ public static class Txp
             if (!pics.TryGetValue(te, out var p)) { try { p = Decode(r, te); } catch (Exception e) when (e is FormatException or InvalidDataException) { p = null; } pics[te] = p; }
             if (p == null) continue;
             // the record names the part that is in use: pictures of odd sizes are filled up
-            int w = r.U16(f + 12), h = r.U16(f + 14); if (w <= 0 || h <= 0 || w > p.W || h > p.H) (w, h) = (p.W, p.H); o[code] = new Picture(w, h, w == p.W && h == p.H ? p.Rgba : Part(p, w, h)) { Tiles = (type & 2) != 0 };
+            int w = r.U16(f + 12), h = r.U16(f + 14); if (w <= 0 || h <= 0 || w > p.W || h > p.H) (w, h) = (p.W, p.H); o[code] = new Picture(w, h, w == p.W && h == p.H ? p.Rgba : Part(p, w, h)) { Tiles = (type & 2) != 0, Adds = (type & 0x20) != 0 };
         }
         return o;
     }
@@ -91,7 +91,7 @@ public static class Txp
             int lw = System.Numerics.BitOperations.Log2((uint)W), lh = System.Numerics.BitOperations.Log2((uint)H), e = tt + 16 * i, f = ft + 0x30 * i;
             w.Set32(e, (uint)(W | lw << 12 | H << 16) | (uint)lh << 28); w.Set32(e + 4, bpp == 4 ? 4 : 5); w.Set32(e + 8, po); w.Set32(e + 12, co);
             bool soft = false; for (int k = 0; k < idx.Length && !soft; k++) soft = pal[4 * idx[k] + 3] < 250;
-            w.Set32(f, (pic.Tiles ? 2 : 0) | (soft ? 0x10 : 0)); w.Set32(f + 4, code); w.Set32(f + 12, H << 16 | W); w.Set32(f + 20, e); w.SetF(f + 0x24, 1); w.SetF(f + 0x28, 1);
+            w.Set32(f, (pic.Tiles ? 2 : 0) | (pic.Adds ? 0x20 : soft ? 0x10 : 0)); w.Set32(f + 4, code); w.Set32(f + 12, H << 16 | W); w.Set32(f + 20, e); w.SetF(f + 0x24, 1); w.SetF(f + 0x28, 1);
         }
         return w.ToArray();
     }

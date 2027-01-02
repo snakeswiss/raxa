@@ -1232,5 +1232,7 @@
  "With its light and fog": "使用它的光和雾",
  "With the hills behind": "包括后面的山",
  "With the names they have in the script": "使用脚本中的名称",
- "drawn by the game": "由游戏随机选择"
+ "drawn by the game": "由游戏随机选择",
+ "Glows: adds its light": "发光：叠加自身的光",
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "用于太阳、月亮或灯光的光晕：使后面的东西变亮"
 }

@@ -1232,5 +1232,7 @@
  "With its light and fog": "光と霧も使う",
  "With the hills behind": "遠くの山も使う",
  "With the names they have in the script": "スクリプトでの名前で表示します",
- "drawn by the game": "ゲームが選ぶ"
+ "drawn by the game": "ゲームが選ぶ",
+ "Glows: adds its light": "光る：後ろに光を足す",
+ "For a sun, a moon or the glow of a lamp: it brightens what is behind it": "太陽や月、ランプの光に使います。後ろにあるものが明るくなります"
 }

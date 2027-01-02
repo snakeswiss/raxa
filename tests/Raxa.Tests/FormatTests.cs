@@ -37,6 +37,13 @@ public class FormatTests
     }
 
     [Fact]
+    public void PicturesWithFilling()
+    {
+        var p = new Picture(32, 32, new byte[4 * 32 * 32]) { Adds = true, Tiles = false }; for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) { int i = 4 * (32 * y + x); p.Rgba[i] = (byte)(x < 28 && y < 24 ? 200 : 10); p.Rgba[i + 3] = 255; }
+        var b = Txp.Write([new Txp.Item(0x123456, p, 4)]); int f = BitConverter.ToInt32(b, 20); BitConverter.GetBytes(24 << 16 | 28).CopyTo(b, f + 12); var q = Txp.Read(b)[0x123456]; Assert.Equal((28, 24), (q.W, q.H)); Assert.True(q.Adds); Assert.False(q.Tiles); for (int i = 0; i < q.Rgba.Length; i += 4) Assert.True(q.Rgba[i] > 150);
+    }
+
+    [Fact]
     public void Lights()
     {
         var l = Map.Lights(); var b = LightSet.Read(l.Write()); Assert.Equal(l.Lights.Count, b.Lights.Count); Assert.Equal(l.Sun, b.Sun); Assert.Equal(l.Ambient, b.Ambient); foreach (var k in Enum.GetValues<LightKind>()) Assert.Equal(l.Lights.Count(x => x.Kind == k), b.Lights.Count(x => x.Kind == k)); var p = new Vector3(6000, 0, 1000); Assert.True((l.At(p, Vector3.UnitY) - b.At(p, Vector3.UnitY)).Length() < 1);

@@ -106,7 +106,7 @@ sealed partial class App
 
     // ---------------------------------------------------------------- list on the left
     static readonly string ArabicName = "\uFE94\uFEF4\uFE91\uFEAE\uFECC\uFEDF\uFE8D"; public static string LangName(string c, string n) => c == "ar" ? ArabicName : n;
-    public void SetLang(string c) { Loc.Set(c); Set.Lang = c; Set.Save(); }
+    public void SetLang(string c) { Loc.Set(c); Set.Lang = c; Set.Save(); Log.Clear(); _toasts.Clear(); }
 
     void Outliner()
     {
@@ -198,6 +198,7 @@ sealed partial class App
     {
         if (W.Btn(L("Add a picture ..."), true, -1)) Pick(L("Add a picture"), Need.File, p => AddPicture(p), "", PictureFile.Endings); W.Check(L("Only the ones in use"), ref _usedOnly); W.Search("##ps", ref _picSearch); W.Gap(1); PictureCells(false);
         float k = Theme.S; if (_pic == 0 || !Doc!.Textures.TryGetValue(_pic, out var e)) { W.Hint(L("Choose a picture to change it.")); return; } W.Head(e.Name); W.Info(L("Size"), $"{e.Pic.W} x {e.Pic.H}"); int c = e.Colors > 16 ? 1 : 0; if (W.Combo(L("Colours"), ref c, [L("16 colours, small"), L("256 colours, twice the memory")])) Edit(L("Colours"), () => { var x = Doc.SetTexture(_pic, e.Pic, e.Name); x.Colors = c == 0 ? 16 : 256; }); int z = Array.IndexOf(Sizes, Math.Max(e.Pic.W, e.Pic.H)); if (W.Combo(L("Longest side"), ref z, Sizes.Select(s => s + " px").ToList())) Edit(L("Size"), () => { double f = (double)Sizes[z] / Math.Max(e.Pic.W, e.Pic.H); static int P2(double v) { int p = 8; while (p * 1.42 < v) p *= 2; return p; } Doc.SetTexture(_pic, Turned(e.Pic, P2(e.Pic.W * f), P2(e.Pic.H * f)), e.Name); });
+        bool adds = e.Pic.Adds; if (W.Check(L("Glows: adds its light"), ref adds, L("For a sun, a moon or the glow of a lamp: it brightens what is behind it"))) Edit(L("Glows: adds its light"), () => Doc.SetTexture(_pic, new Picture(e.Pic.W, e.Pic.H, e.Pic.Rgba) { Tiles = e.Pic.Tiles, Adds = adds, Name = e.Pic.Name }, e.Name));
         if (W.Btn(L("Replace ..."), false, (W.Width - 6 * k) / 2, L("Another picture for every face that shows this one"))) Pick(L("Replace the picture"), Need.File, p => Try(() => { var q = Imported.Small(PictureFile.Read(p), 256); Edit(L("Replace the picture"), () => { var x = Doc.SetTexture(e.Code, q, e.Name); if (q.HasHoles != e.Pic.HasHoles) MarkHoles(e.Code, q.HasHoles); }); }), "", PictureFile.Endings); W.Same(); if (W.Btn(L("Save as PNG ..."), false, -1)) Pick(L("Save the picture"), Need.Save, p => Try(() => File.WriteAllBytes(p.EndsWith(".png") ? p : p + ".png", PictureFile.Png(e.Pic))), e.Name + ".png", [".png"]);
         if (W.Btn(L("Find the faces that show it"), false, -1)) { var m = Doc.All<MeshObj>().FirstOrDefault(m => !m.Hidden && Enumerable.Range(0, m.Mesh.Count).Any(t => m.Mesh.Tex[t] == _pic)); if (m == null) Say(L("No face shows this picture."), Grade.Info); else { Sel.Set(m.Id); Sel.InFaces = true; for (int t = 0; t < m.Mesh.Count; t++) if (m.Mesh.Tex[t] == _pic) Sel.Faces.Add(t); FrameSel(); } }
     }
