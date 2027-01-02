@@ -7,6 +7,7 @@
 - A colour filter over the whole picture, shown in the view as in the game
 - Rescue missions: the prisoner is chosen from portraits and placed on the map
 - People and things are drawn better: pictures of odd sizes were read with their filling, which put a brown band over the eyes of the scientist and shifted badges, glasses and parts of maps; the light no longer burns out white cloth. Projects of older versions are corrected when they are opened
+- Every camera, gun camera, claymore, dog and barrel in the row below the view has its model, also when the base stage does not have it; RAXA then names the stages that do. Soldiers of some bases of Portable Ops no longer stand with their arms spread
 - Suns, moons and lamp glows add their light as in the game; the fog leaves skies alone, also a sky made from your own picture
 - Snow, rain and breath used places in the memory of the script that some Infinity stages need themselves
 - RAXA tells when a base stage cannot show snow, rain, breath, mist, objects or a sky
