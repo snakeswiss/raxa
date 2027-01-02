@@ -8,15 +8,15 @@ namespace Raxa.Core.Scene;
 public sealed record Inmate(int Id, string Name, int Head = 0)
 {
     /// <summary>His body in slot.dat, 0 = not known, and which of its heads.</summary>
-    public uint Near => Bodies.GetValueOrDefault(Id is > 19 and < 24 ? 20 : Id is > 23 and < 42 ? Id - (Id - 24) % 3 : Id); public int Look => Math.Max(0, Head - 1);
-    static readonly Dictionary<int, uint> Bodies = new() { [0] = 0xA8402A, [16] = 0xA83FB1, [17] = 0x28392B, [20] = 0x28392B, [24] = 0x8839B1, [27] = 0x1918F0, [30] = 0xC84230, [33] = 0x522D43, [35] = 0x922D43, [36] = 0x083D2D, [39] = 0x083B2B, [42] = 0x884198, [59] = 0x724AF1, [60] = 0x182F03, [61] = 0x5031D7 };
+    public uint Near => Bodies.TryGetValue(Id, out uint b) ? b : Bodies.GetValueOrDefault(Id is > 23 and < 42 ? Id - (Id - 24) % 3 : Id); public int Look => Math.Max(0, Head - 1);
+    static readonly Dictionary<int, uint> Bodies = new() { [0] = 0xA8402A, [1] = 0x083DC8, [2] = 0x28394B, [3] = 0x083D07, [4] = 0x283DFF, [5] = 0x6843BC, [6] = 0x483B4C, [7] = 0x488004, [8] = 0x088155, [9] = 0x084140, [10] = 0xE83924, [11] = 0xE840BB, [12] = 0xE841AC, [13] = 0x483848, [14] = 0x684017, [15] = 0xE8402F, [19] = 0x8D36A9, [34] = 0x722D43, [16] = 0xA83FB1, [17] = 0x28392B, [20] = 0x28392B, [24] = 0x8839B1, [27] = 0x1918F0, [30] = 0xC84230, [33] = 0x522D43, [35] = 0x922D43, [36] = 0x083D2D, [39] = 0x083B2B, [42] = 0x884198, [59] = 0x724AF1, [60] = 0x182F03, [61] = 0x5031D7 };
     public static IEnumerable<uint> Models => Bodies.Values; public static Inmate? Of(int id) => All.FirstOrDefault(x => x.Id == id);
     /// <summary>Name for lists: soldiers of one kind have several heads.</summary>
     public string Title => (Id is > 19 and < 59 ? Tr.T(Name) : Name) + (Head > 0 ? $" ({Head})" : "");
 
     public static readonly IReadOnlyList<Inmate> All =
     [
-        new(0, "Naked Snake"), new(1, "EVA"), new(2, "Para-Medic"), new(3, "Ocelot"), new(4, "Zero"), new(5, "Raikov"), new(6, "Gene"), new(7, "Null"), new(8, "Python"), new(9, "Ursula"), new(10, "Elisa"), new(11, "Teliko"), new(12, "Venus"), new(13, "Cunningham"), new(14, "Sigint"), new(15, "Sokolov"), new(16, "Roy Campbell"), new(17, "Jonathan"), new(19, "Gako"),
+        new(0, "Naked Snake"), new(1, "Null"), new(2, "EVA"), new(3, "Para-Medic"), new(4, "Ocelot"), new(5, "Zero"), new(6, "Raikov"), new(7, "Gene"), new(8, "Python"), new(9, "Ursula"), new(10, "Elisa"), new(11, "Teliko"), new(12, "Venus"), new(13, "Cunningham"), new(14, "Sigint"), new(15, "Sokolov"), new(16, "Roy Campbell"), new(17, "Jonathan"), new(19, "Gako"),
         new(20, "Soviet soldier"), new(27, "Soviet soldier, woman"), new(28, "Soviet soldier, woman", 2), new(29, "Soviet soldier, woman", 3), new(24, "FOX soldier"), new(25, "FOX soldier", 2), new(26, "FOX soldier", 3), new(39, "High-rank officer"), new(40, "High-rank officer", 2), new(41, "High-rank officer", 3),
         new(36, "Maintenance crew"), new(37, "Maintenance crew", 2), new(38, "Maintenance crew", 3), new(30, "Scientist"), new(31, "Scientist", 2), new(32, "Scientist", 3), new(33, "Scientist, woman"), new(34, "Scientist, woman", 2), new(35, "Scientist, woman", 3), new(42, "High official"), new(59, "Raiden"), new(60, "Johnny"), new(61, "Old Snake"),
     ];

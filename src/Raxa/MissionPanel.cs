@@ -74,6 +74,13 @@ sealed partial class App
         if (W.Combo(L("The prisoner is"), ref i, [L("drawn by the game"), .. l.Select(x => x.Title)])) { int id = i == 0 ? -1 : l[i - 1].Id; Edit(L("Prisoner"), () => { d.Mission = d.Mission! with { Captive = id }; d.Dirty |= Part.Script; }); }
         if (who != null) { if (!Sel.Has(who.Id) && W.Btn(L("Show the prisoner"), false, -1, L("Shows it: move it with the arrows."))) { Sel.Set(who.Id); FrameSel(); UseTool(Tool.Move); } }
         else { W.Hint(L("He stands on no place of this map yet.")); if (W.Btn(L("Place the prisoner"), true, -1, L("Click where he waits"), true, _tool == Tool.Gear && _gear?.Kind == ThingKind.Prisoner)) { _gear = m.Gears.Find(g => g.Kind == ThingKind.Prisoner); Go(Step.Spawns); UseTool(Tool.Gear); } }
+        if (who == null || !Sel.Has(who.Id) || TheCast() is not { HasDisc: true } cast) return;
+        W.Cap(L("Who he is")); const int row = 4; float gap = 4 * Theme.S, w = (W.Width - (row - 1) * gap) / row, h = w * 1.3f, name = 14 * Theme.S; int n = 0; foreach (var x in l)
+        {
+            if (n++ % row > 0) ImGui.SameLine(0, gap); var p = ImGui.GetCursorScreenPos(); var q = p + new Vector2(w, h); bool hit = ImGui.InvisibleButton("##who" + x.Id, new(w, h)); W.Seen["who:" + x.Id] = (p, q); if (!ImGui.IsItemVisible()) continue; W.Tip(x.Title); bool on = x.Id == m.Captive, hot = ImGui.IsItemHovered(); var dl = ImGui.GetWindowDrawList();
+            dl.AddRectFilled(p, q, Theme.X(0x2B3226)); if (cast.Of(x) is { } f) dl.AddImage(Face("who" + x.Id, f, 20, w * 2, (h - name) * 2), p, new(q.X, q.Y - name), new(0, 1), new(1, 0)); dl.AddRectFilled(new(p.X, q.Y - name), q, on ? Theme.U(Theme.Accent) : Theme.X(0x10140C, .85f)); W.Fit(dl, Theme.Small, new(p.X + 2 * Theme.S, q.Y - name), w - 4 * Theme.S, name, Theme.X(0xFFFFFF), W.V(x.Title), .5f); if (on || hot) dl.AddRect(p, q, on ? Theme.U(Theme.Accent) : Theme.X(0xFFFFFF, .8f), 0, ImDrawFlags.None, 2 * Theme.S);
+            if (hit) Edit(L("Prisoner"), () => { d.Mission = d.Mission! with { Captive = x.Id }; d.Dirty |= Part.Script; });
+        }
     }
 
     public void SetArm(int n) => _arm = n;
